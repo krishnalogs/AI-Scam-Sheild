@@ -232,6 +232,52 @@ entirely, set `LLM_PROVIDER=none` in `.env`. The API listens only on your own
 machine by default; do not expose it publicly without adding appropriate
 security controls.
 
+## Run it on Vercel
+
+This project includes a Vercel FastAPI entry point at `api/index.py` and routing
+configuration in `vercel.json`. Push these files with the rest of the project.
+
+In Vercel:
+
+1. Import the repository.
+2. Leave the framework preset as FastAPI or Other. Vercel should detect
+   `api/index.py` as the Python entry point.
+3. Add environment variables in **Project Settings > Environment Variables**.
+4. Deploy the project.
+5. Open `/health` on the deployed URL. It should return `{"status":"ok"}`.
+
+Recommended environment settings for a hosted rules-only demo:
+
+```dotenv
+LLM_PROVIDER=none
+ENABLE_REPUTATION=false
+ENABLE_RDAP_AGE=false
+CORS_ORIGINS=https://your-project.vercel.app
+```
+
+Do not use Ollama on Vercel unless you provide a reachable Ollama service.
+A normal Ollama installation on your local computer is not available inside the
+Vercel serverless function. Claude can be configured with `ANTHROPIC_API_KEY`,
+but that sends submitted text to Anthropic.
+
+For URL reputation checks on Vercel, enable the feature and add only the keys
+you use:
+
+```dotenv
+ENABLE_REPUTATION=true
+GOOGLE_SAFE_BROWSING_API_KEY=your_key_here
+VIRUSTOTAL_API_KEY=your_key_here
+ENABLE_RDAP_AGE=true
+```
+
+Vercel serverless instances do not include the complete Tesseract setup used by
+the Docker image. Screenshot analysis may be unavailable unless OCR is installed
+and configured in the deployment environment. Text analysis and the web interface
+remain usable.
+
+The Telegram bot is not started by Vercel. It uses polling and must run as a
+separate process on a computer or server.
+
 ## Run it with Docker
 
 Docker Desktop or another Docker-compatible engine is needed. From the project
