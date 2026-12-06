@@ -8,17 +8,28 @@ can do next.
 It is a second opinion, not a guarantee. A low score does not mean a message is
 safe, and ScamShield cannot verify who sent it.
 
-## What happens when you check something
+## How ScamShield works, end to end
 
-The rule engine looks for patterns such as urgent demands, threats, requests
-for passwords or OTPs, unusual payment instructions, and pressure to install
-an app. It also checks links for things like IP-address hosts, lookalike brand
-names, URL shorteners, and suspicious domain endings. The patterns and trusted
-domains are kept in `data/patterns.json` and `data/brands.json`.
+ScamShield is an evidence-based checker. It looks for warning signs in text and
+links, adds those signs together, and shows you why it reached a result.
 
-The app adds up the matching rule weights and calculates a score from 0 to 99.
-Each finding includes the reason it matters and the exact text or URL that
-matched. The score bands are:
+1. You paste a message, offer, email, or call script into the web page. You can
+   also upload a screenshot or use the browser extension or Telegram bot.
+2. The browser or extension sends the content to the local FastAPI service.
+3. If the input is a screenshot, Tesseract OCR reads the text on it.
+4. The rule engine compares the text with the patterns in `data/patterns.json`.
+   It looks for things such as urgency, threats, requests for passwords or
+   OTPs, upfront fees, secrecy, and pressure to download an app.
+5. The engine extracts links and checks each one for signs of risk. It may flag
+   an IP address, shortened link, lookalike brand name, punycode domain,
+   suspicious domain ending, or misleading URL. Trusted brand domains are kept
+   in `data/brands.json`.
+6. Every match has a weight. ScamShield adds the weights, applies any relevant
+   combination boosts, and turns the total into a score from 0 to 99.
+7. The app displays the score, a verdict, the exact matching text or URL,
+   explains why each finding matters, and suggests safer next steps.
+
+The score ranges are:
 
 | Score | Verdict |
 | --- | --- |
@@ -27,19 +38,35 @@ matched. The score bands are:
 | 42–69 | Likely scam |
 | 70–99 | Almost certainly a scam |
 
-When enabled, Ollama or Claude can provide an additional explanation. The
-model does not set the score or replace the rule evidence. Links are examined
-as text; ScamShield does not open them.
+A model such as Ollama or Claude can add a plain-language explanation when
+enabled. The model does not calculate the score or change the rule findings.
+Reputation services such as Google Safe Browsing or VirusTotal are optional and
+only run for links when they are configured.
+
+The complete flow is:
 
 ```text
-Browser ──> FastAPI ──> local rules and URL checks
-   │                         │
-   └── browser extension     ├── Ollama (optional)
-                             ├── Tesseract OCR (screenshots)
-                             └── reputation APIs (optional, external)
-
-Telegram bot ──> same analysis engine
+Web page, browser extension, or Telegram bot
+                    |
+                    v
+               FastAPI service
+                    |
+        +-----------+------------+
+        |                        |
+        v                        v
+  Text rules and            Screenshot OCR
+  URL checks                       |
+        |                        |
+        +-----------+------------+
+                    |
+                    v
+         Score, findings, and advice
+                    |
+                    v
+       Optional model or reputation check
 ```
+
+ScamShield does not open links or visit websites while checking them.
 
 ## Requirements
 
@@ -54,36 +81,155 @@ For the regular local setup:
 The core checker does not need Azure, a database, or a cloud service. Ollama
 needs to download its model once; after that, inference runs locally.
 
-## Start the app
+## Start ScamShield in Windows
 
-From the project directory in PowerShell:
+Use this path when you want to run ScamShield from the project folder.
+
+### 1. Prepare the project
+
+Open PowerShell in the project directory and run:
 
 ```powershell
 uv sync
 Copy-Item .env.example .env
 ```
 
-If you want Ollama explanations, install and start Ollama, then download the
-default model:
+The first command installs the Python dependencies. The second command creates
+your local `.env` file from the example. The project can be used without API
+keys.
+
+### 2. Choose the analysis mode
+
+Open `.env` and set `LLM_PROVIDER`:
+
+- `LLM_PROVIDER=none` starts rules-only mode. This is the simplest setup.
+- `LLM_PROVIDER=ollama` uses a model running on your own computer.
+- `LLM_PROVIDER=claude` sends the submitted text to Anthropic and requires an
+  API key.
+
+For rules-only mode, change these lines:
+
+```dotenv
+LLM_PROVIDER=none
+```
+
+For Ollama, install Ollama, keep it running, and run:
 
 ```powershell
 ollama pull qwen3:4b
 ```
 
-Start the app:
+Then use:
+
+```dotenv
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3:4b
+OLLAMA_TIMEOUT_SECONDS=90
+```
+
+For Claude, use:
+
+```dotenv
+LLM_PROVIDER=claude
+ANTHROPIC_API_KEY=your_key_here
+CLAUDE_MODEL=claude-3-5-haiku-latest
+```
+
+Claude sends the submitted message text to Anthropic. If you do not want to
+send message text outside your computer, use rules-only or Ollama mode.
+
+### 3. Start the API and web page
+
+Run:
 
 ```powershell
 uv run uvicorn backend.app:app --host 127.0.0.1 --port 8000
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Paste the message or URL,
-choose its source and language, and select **Analyze**. To check a screenshot,
-choose a PNG, JPEG, or WEBP file and select **Analyze screenshot**. The built-in
-samples are handy for a quick try.
+Keep this terminal open. Then open:
+
+[http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+Check that the service is running:
+
+```powershell
+curl.exe http://127.0.0.1:8000/health
+```
+
+You should receive a JSON response containing `"status":"ok"`.
+
+### 4. Try an analysis
+
+In another PowerShell terminal, run:
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/analyze `
+  -H "Content-Type: application/json" `
+  -d '{"text":"Urgent: verify your account at https://example.com/login","source":"sms","lang":"en","use_llm":false}'
+```
+
+The response includes the score, verdict, findings, highlighted ranges, URL
+flags, and advice.
+
+### API keys and optional settings
+
+| Setting | Needed for | Required? |
+| --- | --- | --- |
+| `LLM_PROVIDER=none` | Local rule checks without AI | No API key |
+| `LLM_PROVIDER=ollama` | Local AI explanation | Ollama running locally; no API key |
+| `ANTHROPIC_API_KEY` | Claude explanations | Anthropic API key |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot | Telegram bot token |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | Google URL reputation checks | Google API key |
+| `VIRUSTOTAL_API_KEY` | VirusTotal URL reputation checks | VirusTotal API key |
+| `ENABLE_REPUTATION=true` | Turns reputation checks on | No key by itself; providers still need keys |
+| `ENABLE_RDAP_AGE=true` | Checks whether a domain is recently registered | No API key |
+
+Reputation checks are off by default. A key is not needed for the normal rule
+checker. Do not put real secrets or production credentials into `.env.example`;
+keep real values only in `.env`, and never share the file publicly.
+
+### Optional: load the browser extension
+
+1. Start the FastAPI service.
+2. Open `chrome://extensions` or Edge's `edge://extensions` page.
+3. Turn on Developer mode.
+4. Choose **Load unpacked**.
+5. Select the project's `extension` folder.
+6. Use the popup or right-click selected text or a link and choose
+   **Check with ScamShield**.
+
+The extension sends checks to `http://127.0.0.1:8000` and requires the local API
+to remain running.
+
+### Optional: start the Telegram bot
+
+Add a bot token to `.env`:
+
+```dotenv
+TELEGRAM_BOT_TOKEN=your_token_here
+TELEGRAM_USE_LLM=false
+```
+
+Start the bot:
+
+```powershell
+uv run python -m bot.telegram_bot
+```
+
+Keep the terminal running while using the bot. Telegram processes the messages
+sent to the bot, so do not send passwords, OTPs, PINs, or identity numbers.
+
+If you want Ollama explanations through Telegram, set
+`TELEGRAM_USE_LLM=true`, keep Ollama running, and use `LLM_PROVIDER=ollama`.
+
+On the web page, paste the message or URL, choose its source and language, and
+select **Analyze**. To check a screenshot, choose a PNG, JPEG, or WEBP file and
+select **Analyze screenshot**. The built-in samples are handy for a quick try.
 
 If Ollama is not running, the rule check still works. To turn off model calls
 entirely, set `LLM_PROVIDER=none` in `.env`. The API listens only on your own
-machine by default; don't expose it publicly without adding appropriate
+machine by default; do not expose it publicly without adding appropriate
 security controls.
 
 ## Run it with Docker
