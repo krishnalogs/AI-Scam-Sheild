@@ -54,7 +54,7 @@ async def analyze_message(update: Update, _context: ContextTypes.DEFAULT_TYPE) -
 
 def main() -> None:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    if not token:
+    if not token or token.lower() in {"your_token_here", "your_bot_token_here"}:
         raise SystemExit("Set TELEGRAM_BOT_TOKEN in the root .env file before starting the bot.")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     application = Application.builder().token(token).build()

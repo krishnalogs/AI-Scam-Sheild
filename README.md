@@ -182,7 +182,18 @@ text in the popup or right-click selected text or a link and choose
 
 ### Optional: start the Telegram bot
 
-Add a bot token to `.env`:
+See [bot/README.md](bot/README.md) for BotFather setup, token configuration, Ollama options, testing, and troubleshooting.
+
+The root `.env` file may contain safe Telegram placeholders:
+
+```dotenv
+TELEGRAM_BOT_TOKEN=your_token_here
+TELEGRAM_USE_LLM=false
+```
+
+These placeholders do not affect the web app or API. Replace `your_token_here` with a real BotFather token only when you are ready to use the Telegram bot.
+
+If needed, add or update a bot token in `.env`:
 
 ```dotenv
 TELEGRAM_BOT_TOKEN=your_token_here
