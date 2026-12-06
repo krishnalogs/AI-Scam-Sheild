@@ -1,0 +1,12 @@
+.env*
+.playwright-mcp/
+.github/
+.pytest_cache/
+.venv/
+.vscode/
+tests/
+bot/
+extension/
+README.md
+Dockerfile
+.dockerignore
