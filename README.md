@@ -68,8 +68,9 @@ Open `.env` and set `LLM_PROVIDER`:
 
 - `LLM_PROVIDER=none` starts rules-only mode. This is the simplest setup.
 - `LLM_PROVIDER=ollama` uses a model running on your own computer.
+- `LLM_PROVIDER=gemini` uses Google AI Studio and requires a Gemini API key.
 - `LLM_PROVIDER=claude` sends the submitted text to Anthropic and requires an
-  API key.
+  Anthropic API key.
 
 For rules-only mode, change these lines:
 
@@ -92,7 +93,16 @@ OLLAMA_MODEL=qwen3:4b
 OLLAMA_TIMEOUT_SECONDS=90
 ```
 
-For Claude, use:
+For Google AI Studio, use:
+
+```dotenv
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+Gemini sends the submitted text and rule findings to Google. For Anthropic,
+Claude can also be used:
 
 ```dotenv
 LLM_PROVIDER=claude
@@ -100,8 +110,8 @@ ANTHROPIC_API_KEY=your_key_here
 CLAUDE_MODEL=claude-3-5-haiku-latest
 ```
 
-Claude sends the submitted message text to Anthropic. If you do not want to
-send message text outside your computer, use rules-only or Ollama mode.
+If you do not want to send message text outside your computer, use rules-only
+or Ollama mode.
 
 ### 3. Start the API and web page
 
@@ -142,6 +152,7 @@ flags, and advice.
 | --- | --- | --- |
 | `LLM_PROVIDER=none` | Local rule checks without AI | No API key |
 | `LLM_PROVIDER=ollama` | Local AI explanation | Ollama running locally; no API key |
+| `GEMINI_API_KEY` | Gemini explanations through Google AI Studio | Google AI Studio API key |
 | `ANTHROPIC_API_KEY` | Claude explanations | Anthropic API key |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot | Telegram bot token |
 | `GOOGLE_SAFE_BROWSING_API_KEY` | Google URL reputation checks | Google API key |
@@ -214,8 +225,8 @@ ENABLE_RDAP_AGE=false
 ```
 
 Ollama does not run in the Vercel serverless function unless it is provided by
-a reachable external service. Claude requires `ANTHROPIC_API_KEY` and sends text
-outside your local computer.
+a reachable external service. Gemini requires `GEMINI_API_KEY` and sends text to
+Google AI Studio. Claude requires `ANTHROPIC_API_KEY` and sends text to Anthropic.
 
 The Telegram bot must run separately. It is not started by Vercel.
 
@@ -254,8 +265,8 @@ TELEGRAM_BOT_TOKEN=
 TELEGRAM_USE_LLM=false
 ```
 
-Use `LLM_PROVIDER=none` for rules only, `ollama` for a local model, or `claude`
-for Anthropic. Claude requires `ANTHROPIC_API_KEY`.
+Use `LLM_PROVIDER=none` for rules only, `ollama` for a local model, `gemini`
+for Google AI Studio, or `claude` for Anthropic.
 
 Reputation checks remain off unless `ENABLE_REPUTATION=true`. Google Safe
 Browsing and VirusTotal need API keys. RDAP domain-age checks need no API key.

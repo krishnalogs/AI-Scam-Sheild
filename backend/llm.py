@@ -2,7 +2,7 @@ import json
 import logging
 import os
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
 LOCAL_OPENER = build_opener(ProxyHandler({}))
@@ -173,6 +173,46 @@ def _call_claude(text: str, findings: list[dict], lang: str) -> dict:
     return _validate_result(raw, "claude")
 
 
+def _call_gemini(text: str, findings: list[dict], lang: str) -> dict:
+    api_key = os.environ.get("GEMINI_API_KEY", "")
+    if not api_key:
+        raise LLMProviderError("GEMINI_API_KEY is required for the Gemini provider.")
+
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    request_body = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [
+            {
+                "role": "user",
+                "parts": [{
+                    "text": json.dumps({"text": text, "findings": findings, "language": lang}, ensure_ascii=False)
+                }],
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.2,
+            "maxOutputTokens": 384,
+            "responseMimeType": "application/json",
+            "responseSchema": RESPONSE_SCHEMA,
+        },
+    }
+    request = Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{quote(model, safe='')}:generateContent?key={quote(api_key, safe='')}",
+        data=json.dumps(request_body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=25) as response:
+            response_body = json.loads(response.read().decode("utf-8"))
+        raw = response_body["candidates"][0]["content"]["parts"][0]["text"]
+    except (URLError, TimeoutError, OSError) as error:
+        raise LLMProviderError("The Gemini provider is unavailable.") from error
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise LLMProviderError("Gemini returned an invalid response.") from error
+    return _validate_result(raw, "gemini")
+
+
 def analyze_with_llm(text: str, findings: list[dict], lang: str, provider: str | None = None) -> dict | None:
     selected = (provider or os.environ.get("LLM_PROVIDER", "ollama")).strip().lower()
     if selected == "none":
@@ -182,7 +222,9 @@ def analyze_with_llm(text: str, findings: list[dict], lang: str, provider: str |
             return _call_ollama(text, findings, lang)
         if selected == "claude":
             return _call_claude(text, findings, lang)
-        raise LLMProviderError("LLM_PROVIDER must be none, ollama, or claude.")
+        if selected == "gemini":
+            return _call_gemini(text, findings, lang)
+        raise LLMProviderError("LLM_PROVIDER must be none, ollama, claude, or gemini.")
     except LLMProviderError as error:
         logging.warning("LLM provider unavailable; using rule findings only: %s", error)
         return None

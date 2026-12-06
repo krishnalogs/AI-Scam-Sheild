@@ -56,6 +56,28 @@ def test_ollama_provider_uses_loopback_only_and_json_prompt(monkeypatch):
     assert result["provider"] == "ollama"
 
 
+def test_gemini_provider_uses_ai_studio(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    response = BytesIO(json.dumps({
+        "candidates": [{"content": {"parts": [{"text": json.dumps(_valid_payload())}]}}]
+    }).encode())
+    with patch("backend.llm.urlopen", return_value=response) as open_remote:
+        result = analyze_with_llm("Urgent request", [{"title": "Urgency"}], "en", provider="gemini")
+
+    request = open_remote.call_args.args[0]
+    assert "generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" in request.full_url
+    assert "key=test-key" in request.full_url
+    assert json.loads(request.data)["generationConfig"]["responseMimeType"] == "application/json"
+    assert result["provider"] == "gemini"
+
+
+def test_missing_gemini_key_falls_back_without_raising(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    assert analyze_with_llm("message", [], "en", provider="gemini") is None
+
+
 def test_remote_ollama_base_url_is_rejected(monkeypatch):
     monkeypatch.setenv("OLLAMA_BASE_URL", "https://example.com")
 
