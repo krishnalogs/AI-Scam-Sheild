@@ -9,6 +9,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator
 
 from .engine import SEVERITY_ORDER, analyze as analyze_text, score_from_weight, verdict_for_score
@@ -87,7 +88,7 @@ async def unexpected_error_handler(_request: Request, _error: Exception):
 @app.middleware("http")
 async def request_limits(request: Request, call_next):
     global _rate_requests
-    if request.url.path not in {"/analyze", "/analyze-image"} or request.method != "POST":
+    if request.url.path not in {"/analyze", "/analyze-image", "/extract-image"} or request.method != "POST":
         return await call_next(request)
 
     try:
@@ -163,24 +164,14 @@ async def test_sample(filename: str):
     return FileResponse(ROOT / "tests" / "test_samples" / filename)
 
 
-@app.post("/analyze")
-async def analyze(request: AnalysisRequest):
-    return assess_message(request.text, request.source, request.lang, request.use_llm)
-
-
-@app.post("/analyze-image")
-async def analyze_image(
-    file: UploadFile = File(...),
-    lang: Literal["en", "hi", "kn", "hinglish"] = Form("en"),
-    use_llm: bool = Form(True),
-):
+async def extract_uploaded_text(file: UploadFile, lang: str) -> str:
     if file.content_type not in {"image/png", "image/jpeg", "image/webp"}:
         raise HTTPException(status_code=415, detail="Upload a PNG, JPEG, or WEBP screenshot.")
     image = await file.read(MAX_IMAGE_BYTES + 1)
     if len(image) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds the 5 MB limit.")
     try:
-        text = extract_text(image, lang)
+        text = await run_in_threadpool(extract_text, image, lang)
     except InvalidImage as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except OCRUnavailable as error:
@@ -189,6 +180,29 @@ async def analyze_image(
         raise HTTPException(status_code=422, detail="No readable text was found in the screenshot.")
     if len(text) > MAX_TEXT_LENGTH:
         raise HTTPException(status_code=413, detail="Extracted text exceeds the 15,000 character limit.")
-    result = assess_message(text, "screenshot", lang, use_llm)
+    return text
+
+
+@app.post("/extract-image")
+async def extract_image(
+    file: UploadFile = File(...),
+    lang: Literal["en", "hi", "kn", "hinglish"] = Form("en"),
+):
+    return {"extracted_text": await extract_uploaded_text(file, lang)}
+
+
+@app.post("/analyze")
+async def analyze(request: AnalysisRequest):
+    return await run_in_threadpool(assess_message, request.text, request.source, request.lang, request.use_llm)
+
+
+@app.post("/analyze-image")
+async def analyze_image(
+    file: UploadFile = File(...),
+    lang: Literal["en", "hi", "kn", "hinglish"] = Form("en"),
+    use_llm: bool = Form(True),
+):
+    text = await extract_uploaded_text(file, lang)
+    result = await run_in_threadpool(assess_message, text, "screenshot", lang, use_llm)
     result["extracted_text"] = text
     return result

@@ -1,0 +1,151 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - generic [aria-hidden] [ref=e5]: S
+      - generic [ref=e6]: ScamShield
+    - generic [ref=e7]:
+      - generic [ref=e8]: ● Local-first analysis
+      - button "Toggle color theme" [ref=e9] [cursor=pointer]: Light mode
+  - region "Understand the warning signs." [ref=e10]:
+    - paragraph [ref=e11]: PAUSE · CHECK · THEN DECIDE
+    - heading "Understand the warning signs." [level=1] [ref=e12]
+    - paragraph [ref=e13]: Check a suspicious message, link, offer, or call script. ScamShield explains its findings so you can verify independently and choose a safer next step.
+  - region "Analyze suspicious content" [ref=e14]:
+    - generic [ref=e16]:
+      - heading "Analyze suspicious content" [level=2] [ref=e17]
+      - paragraph [ref=e18]: Paste the message as received, including an email subject if available.
+    - generic "Sample messages" [ref=e19]:
+      - button "KYC / bank phish" [ref=e20] [cursor=pointer]
+      - button "Parcel fee" [ref=e21] [cursor=pointer]
+      - button "Fake job offer" [ref=e22] [cursor=pointer]
+      - button "Digital-arrest call" [ref=e23] [cursor=pointer]
+      - button "Legitimate notice" [ref=e24] [cursor=pointer]
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28]: Where did you receive it?
+          - combobox "Where did you receive it?" [ref=e29]:
+            - option "SMS / text"
+            - option "WhatsApp"
+            - option "Email"
+            - option "Website / social media"
+            - option "Call script"
+            - option "Screenshot" [selected]
+        - generic [ref=e30]:
+          - generic [ref=e31]: Content language
+          - combobox "Content language" [ref=e32]:
+            - option "English" [selected]
+            - option "Hindi"
+            - option "Kannada"
+            - option "Hinglish"
+      - generic [ref=e33]:
+        - generic [ref=e34]: Message, URL, or call script
+        - generic [ref=e35]: 194 / 15,000
+      - textbox "Message, URL, or call script" [ref=e36]:
+        - /placeholder: Paste suspicious content here. Never include a real OTP, password, CVV, or full card number.
+        - text: +91 81453 41401 > Dear, Customer Your State Bank of india Account Will be Suspended! Please Re KYC Verification Update Click here link https:// https:// d2f3e8c22f16.ngrok.io/sbibank Thank you
+      - paragraph [ref=e37]: "Privacy: analysis runs on your device with local rules and Ollama by default. Submissions are not stored. Links are analyzed as text and never opened."
+      - generic [ref=e38]:
+        - button "Analyze" [ref=e39] [cursor=pointer]
+        - button "Clear" [ref=e40] [cursor=pointer]
+        - generic [ref=e41]:
+          - checkbox "Local AI second opinion" [ref=e42]
+          - text: Local AI second opinion
+    - generic [ref=e43]:
+      - generic [ref=e44]:
+        - generic [ref=e45]: Or analyze a screenshot
+        - button "Or analyze a screenshot" [ref=e46]
+        - combobox "Choose a test screenshot" [ref=e47]:
+          - option "Use your own screenshot" [selected]
+          - option "Bank phish"
+          - option "SMS sample"
+          - option "WhatsApp sample"
+          - option "Parcel fee"
+          - option "Fake job"
+        - paragraph [ref=e48]: PNG, JPEG, or WEBP; up to 5 MB. OCR runs locally.
+        - status [ref=e52]: Text extracted.
+      - button "Analyze screenshot" [ref=e50] [cursor=pointer]
+    - alert [ref=e51]
+  - region "Likely scam" [ref=e53]:
+    - generic [ref=e54]:
+      - img "Risk score 54 out of 100" [ref=e55]:
+        - generic [ref=e56]:
+          - generic [ref=e57]: "54"
+          - generic [ref=e58]: / 100
+      - generic [ref=e59]:
+        - paragraph [ref=e60]: ASSESSMENT
+        - heading "Likely scam" [level=2] [ref=e61]
+        - paragraph [ref=e62]: Rule engine only; no model second opinion was requested.
+    - generic [ref=e63]:
+      - region "Detected tactics" [ref=e64]:
+        - heading "Detected tactics" [level=3] [ref=e65]
+        - generic [ref=e66]:
+          - generic [ref=e67]: KYC bait
+          - generic [ref=e68]: Link or download pressure
+          - generic [ref=e69]: Suspicious link indicators
+      - region "Links and domains" [ref=e70]:
+        - heading "Links and domains" [level=3] [ref=e71]
+        - list [ref=e72]:
+          - listitem [ref=e73]:
+            - code [ref=e74]: d2f3e8c22f16.ngrok.io/sbibank
+            - generic [ref=e75]: no https
+    - region "Why it may be risky" [ref=e77]:
+      - heading "Why it may be risky" [level=3] [ref=e78]
+      - list [ref=e79]:
+        - listitem [ref=e80]:
+          - generic [ref=e81]:
+            - generic [ref=e82]: KYC or account-update bait
+            - generic [ref=e83]: high
+          - paragraph [ref=e84]: Scammers use KYC and account-update claims to solicit identity details or direct people to fake sign-in pages.
+          - blockquote [ref=e85]: KYC Verification Update
+        - listitem [ref=e86]:
+          - generic [ref=e87]:
+            - generic [ref=e88]: Pressure to click or install
+            - generic [ref=e89]: medium
+          - paragraph [ref=e90]: Urgent link, attachment, or APK instructions can lead to credential theft or unwanted software.
+          - blockquote [ref=e91]: Click here link
+        - listitem [ref=e92]:
+          - generic [ref=e93]:
+            - generic [ref=e94]: Link does not use HTTPS
+            - generic [ref=e95]: low
+          - paragraph [ref=e96]: The link does not specify HTTPS encryption. HTTPS alone would not prove a site is trustworthy.
+          - blockquote [ref=e97]: d2f3e8c22f16.ngrok.io/sbibank
+    - region "Suspicious text in the original" [ref=e98]:
+      - heading "Suspicious text in the original" [level=3] [ref=e99]
+      - generic [ref=e100]:
+        - text: +91 81453 41401 > Dear, Customer Your State Bank of india Account Will be Suspended! Please Re
+        - mark [ref=e101]: KYC Verification Update
+        - mark [ref=e102]: Click here link
+        - text: https:// https://
+        - mark [ref=e103]: d2f3e8c22f16.ngrok.io/sbibank
+        - text: Thank you
+    - region "Safer next steps" [ref=e104]:
+      - heading "Safer next steps" [level=3] [ref=e105]
+      - generic [ref=e106]:
+        - generic [ref=e107]:
+          - heading "Do" [level=3] [ref=e108]
+          - list [ref=e109]:
+            - listitem [ref=e110]: ✓ Open the official app or type the organization's known website address yourself.
+            - listitem [ref=e111]: ✓ Verify the claim using contact details from the organization's official website or app.
+        - generic [ref=e112]:
+          - heading "Don't" [level=3] [ref=e113]
+          - list [ref=e114]:
+            - listitem [ref=e115]: × Do not share OTPs, passwords, PINs, CVVs, or full identity details in response to a message.
+            - listitem [ref=e116]: × Do not open suspicious links, attachments, or APK files.
+    - generic [ref=e117]:
+      - heading "AI second opinion (does not affect the rule score)" [level=3] [ref=e118]
+      - paragraph [ref=e119]: Use the itemized rule findings above; model output is optional.
+      - list
+      - paragraph
+    - button "Copy report" [ref=e121] [cursor=pointer]
+    - region "Report suspected cyber fraud in India" [ref=e122]:
+      - heading "Report suspected cyber fraud in India" [level=3] [ref=e123]
+      - paragraph [ref=e124]:
+        - text: For urgent financial cyber fraud, call
+        - strong [ref=e125]: "1930"
+        - text: and report at
+        - link "cybercrime.gov.in" [ref=e126] [cursor=pointer]:
+          - /url: https://cybercrime.gov.in/
+        - text: . Forward suspected SMS to
+        - strong [ref=e127]: "1909"
+        - text: where applicable.

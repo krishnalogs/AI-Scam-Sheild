@@ -1,0 +1,68 @@
+- main [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - generic [aria-hidden] [ref=f1e5]: S
+      - generic [ref=f1e6]: ScamShield
+    - generic [ref=f1e7]:
+      - generic [ref=f1e8]: ● Local-first analysis
+      - button "Toggle color theme" [ref=f1e9] [cursor=pointer]: Light mode
+  - region "Understand the warning signs." [ref=f1e10]:
+    - paragraph [ref=f1e11]: PAUSE · CHECK · THEN DECIDE
+    - heading "Understand the warning signs." [level=1] [ref=f1e12]
+    - paragraph [ref=f1e13]: Check a suspicious message, link, offer, or call script. ScamShield explains its findings so you can verify independently and choose a safer next step.
+  - region "Analyze suspicious content" [ref=f1e14]:
+    - generic [ref=f1e16]:
+      - heading "Analyze suspicious content" [level=2] [ref=f1e17]
+      - paragraph [ref=f1e18]: Paste the message as received, including an email subject if available.
+    - generic "Sample messages" [ref=f1e19]:
+      - button "KYC / bank phish" [ref=f1e20] [cursor=pointer]
+      - button "Parcel fee" [ref=f1e21] [cursor=pointer]
+      - button "Fake job offer" [ref=f1e22] [cursor=pointer]
+      - button "Digital-arrest call" [ref=f1e23] [cursor=pointer]
+      - button "Legitimate notice" [ref=f1e24] [cursor=pointer]
+    - generic [ref=f1e25]:
+      - generic [ref=f1e26]:
+        - generic [ref=f1e27]:
+          - generic [ref=f1e28]: Where did you receive it?
+          - combobox "Where did you receive it?" [ref=f1e29]:
+            - option "SMS / text"
+            - option "WhatsApp"
+            - option "Email"
+            - option "Website / social media"
+            - option "Call script"
+            - option "Screenshot" [selected]
+        - generic [ref=f1e30]:
+          - generic [ref=f1e31]: Content language
+          - combobox "Content language" [ref=f1e32]:
+            - option "English" [selected]
+            - option "Hindi"
+            - option "Kannada"
+            - option "Hinglish"
+      - generic [ref=f1e33]:
+        - generic [ref=f1e34]: Message, URL, or call script
+        - generic [ref=f1e35]: 237 / 15,000
+      - textbox "Message, URL, or call script" [ref=f1e36]:
+        - /placeholder: Paste suspicious content here. Never include a real OTP, password, CVV, or full card number.
+        - text: "Dear Customer, your bank account wil be BLOCKED today duo ta pending K¥C. Update your PAN immodiately to avoid suepension: huxp:/kyo-verityencw{ co Which bank is this? Sir ondly update fast. onty 2 hours lett. thas thae-acdiniahe Gein"
+      - paragraph [ref=f1e37]: "Privacy: analysis runs on your device with local rules and Ollama by default. Submissions are not stored. Links are analyzed as text and never opened."
+      - generic [ref=f1e38]:
+        - button "Analyze" [ref=f1e39] [cursor=pointer]
+        - button "Clear" [ref=f1e40] [cursor=pointer]
+        - generic [ref=f1e41]:
+          - checkbox "Local AI second opinion" [checked] [ref=f1e42]
+          - text: Local AI second opinion
+    - generic [ref=f1e43]:
+      - generic [ref=f1e44]:
+        - generic [ref=f1e45]: Or analyze a screenshot
+        - button "Or analyze a screenshot" [active] [ref=f1e46]
+        - combobox "Choose a test screenshot" [ref=f1e47]:
+          - option "Use your own screenshot" [selected]
+          - option "Bank phish"
+          - option "SMS sample"
+          - option "WhatsApp sample"
+          - option "Parcel fee"
+          - option "Fake job"
+        - paragraph [ref=f1e48]: PNG, JPEG, or WEBP; up to 5 MB. OCR runs locally.
+        - status [ref=f1e52]: Text extracted.
+      - button "Analyze screenshot" [ref=f1e50] [cursor=pointer]
+    - alert [ref=f1e51]

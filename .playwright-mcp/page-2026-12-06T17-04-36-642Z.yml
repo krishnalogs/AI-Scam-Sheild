@@ -1,0 +1,67 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - generic [aria-hidden] [ref=e5]: S
+      - generic [ref=e6]: ScamShield
+    - generic [ref=e7]:
+      - generic [ref=e8]: ● Local-first analysis
+      - button "Toggle color theme" [ref=e9] [cursor=pointer]: Dark mode
+  - region "Understand the warning signs." [ref=e10]:
+    - paragraph [ref=e11]: PAUSE · CHECK · THEN DECIDE
+    - heading "Understand the warning signs." [level=1] [ref=e12]
+    - paragraph [ref=e13]: Check a suspicious message, link, offer, or call script. ScamShield explains its findings so you can verify independently and choose a safer next step.
+  - region "Analyze suspicious content" [ref=e14]:
+    - generic [ref=e16]:
+      - heading "Analyze suspicious content" [level=2] [ref=e17]
+      - paragraph [ref=e18]: Paste the message as received, including an email subject if available.
+    - generic "Sample messages" [ref=e19]:
+      - button "KYC / bank phish" [ref=e20] [cursor=pointer]
+      - button "Parcel fee" [ref=e21] [cursor=pointer]
+      - button "Fake job offer" [ref=e22] [cursor=pointer]
+      - button "Digital-arrest call" [ref=e23] [cursor=pointer]
+      - button "Legitimate notice" [ref=e24] [cursor=pointer]
+    - generic [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28]: Where did you receive it?
+          - combobox "Where did you receive it?" [ref=e29]:
+            - option "SMS / text" [selected]
+            - option "WhatsApp"
+            - option "Email"
+            - option "Website / social media"
+            - option "Call script"
+            - option "Screenshot"
+        - generic [ref=e30]:
+          - generic [ref=e31]: Content language
+          - combobox "Content language" [ref=e32]:
+            - option "English" [selected]
+            - option "Hindi"
+            - option "Kannada"
+            - option "Hinglish"
+      - generic [ref=e33]:
+        - generic [ref=e34]: Message, URL, or call script
+        - generic [ref=e35]: 0 / 15,000
+      - textbox "Message, URL, or call script" [ref=e36]:
+        - /placeholder: Paste suspicious content here. Never include a real OTP, password, CVV, or full card number.
+      - paragraph [ref=e37]: "Privacy: analysis runs on your device with local rules and Ollama by default. Submissions are not stored. Links are analyzed as text and never opened."
+      - generic [ref=e38]:
+        - button "Analyze" [ref=e39] [cursor=pointer]
+        - button "Clear" [ref=e40] [cursor=pointer]
+        - generic [ref=e41]:
+          - checkbox "Local AI second opinion" [checked] [ref=e42]
+          - text: Local AI second opinion
+    - generic [ref=e43]:
+      - generic [ref=e44]:
+        - generic [ref=e45]: Or analyze a screenshot
+        - button "Or analyze a screenshot" [ref=e46]
+        - combobox "Choose a test screenshot" [ref=e47]:
+          - option "Use your own screenshot" [selected]
+          - option "Bank phish"
+          - option "SMS sample"
+          - option "WhatsApp sample"
+          - option "Parcel fee"
+          - option "Fake job"
+        - paragraph [ref=e48]: PNG, JPEG, or WEBP; up to 5 MB. OCR runs locally.
+        - status
+      - button "Analyze screenshot" [ref=e50] [cursor=pointer]
+    - alert [ref=e51]

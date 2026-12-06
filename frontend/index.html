@@ -216,6 +216,7 @@
               <option value="email">Email</option>
               <option value="web">Website / social media</option>
               <option value="call">Call script</option>
+              <option value="screenshot">Screenshot</option>
             </select>
           </div>
           <div>
@@ -253,6 +254,7 @@
             <option value="fake job.jpg">Fake job</option>
           </select>
           <p class="hint">PNG, JPEG, or WEBP; up to 5 MB. OCR runs locally.</p>
+          <p id="image-status" class="hint" role="status" aria-live="polite"></p>
         </div>
         <div style="display:flex;align-items:end">
           <button id="image-button" class="secondary-button" type="button">Analyze screenshot</button>
@@ -342,10 +344,15 @@
     const source = document.getElementById("source");
     const lang = document.getElementById("lang");
     const useLlm = document.getElementById("use-llm");
+    const imageFileInput = document.getElementById("image-file");
+    const sampleImageInput = document.getElementById("sample-image");
+    const imageStatus = document.getElementById("image-status");
     const errorMessage = document.getElementById("error-message");
     const results = document.getElementById("results");
     const severityRank = { high: 0, medium: 1, low: 2 };
     let latestReport = null;
+    let imageSelectionVersion = 0;
+    let imageExtractionController = null;
 
     function element(tag, value, className) {
       const node = document.createElement(tag);
@@ -357,6 +364,16 @@
     function addItems(list, values) {
       list.replaceChildren();
       for (const value of values || []) list.append(element("li", value));
+    }
+
+    function clearReport() {
+      results.classList.remove("visible");
+      latestReport = null;
+    }
+
+    function setMessageText(text) {
+      message.value = text;
+      message.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
     function renderHighlights(text, ranges) {
@@ -479,11 +496,71 @@
       return payload;
     }
 
+    async function getSelectedImage(signal) {
+      let file = imageFileInput.files[0];
+      if (!file && sampleImageInput.value) {
+        const response = await fetch(`/test-samples/${encodeURIComponent(sampleImageInput.value)}`, { signal });
+        if (!response.ok) throw new Error("The test screenshot could not be loaded.");
+        const blob = await response.blob();
+        file = new File([blob], sampleImageInput.value, { type: blob.type || "image/jpeg" });
+      }
+      return file;
+    }
+
+    async function extractSelectedImage() {
+      imageSelectionVersion += 1;
+      const version = imageSelectionVersion;
+      imageExtractionController?.abort();
+      imageExtractionController = null;
+      const file = imageFileInput.files[0];
+      const sample = sampleImageInput.value;
+      errorMessage.textContent = "";
+      clearReport();
+
+      if (!file && !sample) {
+        imageStatus.textContent = "";
+        return;
+      }
+
+      setMessageText("");
+      source.value = "screenshot";
+      imageStatus.textContent = "Reading screenshot text…";
+      const controller = new AbortController();
+      imageExtractionController = controller;
+      try {
+        const selectedFile = await getSelectedImage(controller.signal);
+        if (version !== imageSelectionVersion || !selectedFile) return;
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        formData.append("lang", lang.value);
+        const response = await fetch("/extract-image", {
+          method: "POST",
+          body: formData,
+          signal: controller.signal
+        });
+        const payload = await readResponse(response);
+        if (version !== imageSelectionVersion) return;
+        setMessageText(payload.extracted_text || "");
+        imageStatus.textContent = "Text extracted.";
+      } catch (error) {
+        if (version !== imageSelectionVersion || (error instanceof DOMException && error.name === "AbortError")) return;
+        imageStatus.textContent = "";
+        errorMessage.textContent = error instanceof Error ? error.message : "The screenshot text could not be read.";
+      } finally {
+        if (version === imageSelectionVersion) imageExtractionController = null;
+      }
+    }
+
     async function analyzeText() {
       const text = message.value.trim();
       errorMessage.textContent = "";
       if (!text) {
-        errorMessage.textContent = "Paste the content you want to check.";
+        const hasScreenshot = document.getElementById("image-file").files.length > 0
+          || Boolean(document.getElementById("sample-image").value);
+        if (hasScreenshot) {
+          return analyzeImage();
+        }
+        errorMessage.textContent = "Paste the content you want to check or choose a screenshot.";
         message.focus();
         return;
       }
@@ -508,20 +585,16 @@
     }
 
     async function analyzeImage() {
-      const fileInput = document.getElementById("image-file");
-      const sampleImage = document.getElementById("sample-image").value;
-      let file = fileInput.files[0];
+      const version = imageSelectionVersion;
+      imageExtractionController?.abort();
+      imageExtractionController = null;
       errorMessage.textContent = "";
-      if (!file && sampleImage) {
-        try {
-          const response = await fetch(`/test-samples/${encodeURIComponent(sampleImage)}`);
-          if (!response.ok) throw new Error("The test screenshot could not be loaded.");
-          const blob = await response.blob();
-          file = new File([blob], sampleImage, { type: blob.type || "image/jpeg" });
-        } catch (error) {
-          errorMessage.textContent = error instanceof Error ? error.message : "The test screenshot could not be loaded.";
-          return;
-        }
+      let file;
+      try {
+        file = await getSelectedImage();
+      } catch (error) {
+        errorMessage.textContent = error instanceof Error ? error.message : "The test screenshot could not be loaded.";
+        return;
       }
       if (!file) {
         errorMessage.textContent = "Choose a screenshot first.";
@@ -536,7 +609,9 @@
         formData.append("lang", lang.value);
         formData.append("use_llm", String(useLlm.checked));
         const report = await readResponse(await fetch("/analyze-image", { method: "POST", body: formData }));
+        if (version !== imageSelectionVersion) return;
         const extracted = report.extracted_text || "";
+        setMessageText(extracted);
         render(report, extracted);
       } catch (error) {
         errorMessage.textContent = error instanceof Error ? error.message : "The screenshot could not be analyzed.";
@@ -552,20 +627,35 @@
     });
     message.addEventListener("input", () => {
       document.getElementById("counter").textContent = `${message.value.length.toLocaleString()} / 15,000`;
+      clearReport();
     });
     document.getElementById("clear-button").addEventListener("click", () => {
+      imageSelectionVersion += 1;
+      imageExtractionController?.abort();
+      imageExtractionController = null;
       form.reset();
       message.placeholder = "Paste suspicious content here. Never include a real OTP, password, CVV, or full card number.";
       document.querySelectorAll("[data-sample]").forEach(button => button.setAttribute("aria-pressed", "false"));
-      document.getElementById("image-file").value = "";
-      document.getElementById("sample-image").value = "";
+      imageFileInput.value = "";
+      sampleImageInput.value = "";
       document.getElementById("counter").textContent = "0 / 15,000";
+      imageStatus.textContent = "";
       errorMessage.textContent = "";
-      results.classList.remove("visible");
-      latestReport = null;
+      clearReport();
       message.focus();
     });
     document.getElementById("image-button").addEventListener("click", analyzeImage);
+    imageFileInput.addEventListener("change", () => {
+      sampleImageInput.value = "";
+      extractSelectedImage();
+    });
+    sampleImageInput.addEventListener("change", () => {
+      imageFileInput.value = "";
+      extractSelectedImage();
+    });
+    lang.addEventListener("change", () => {
+      if (imageFileInput.files.length || sampleImageInput.value) extractSelectedImage();
+    });
     document.getElementById("copy-report").addEventListener("click", async () => {
       if (!latestReport) return;
       try {

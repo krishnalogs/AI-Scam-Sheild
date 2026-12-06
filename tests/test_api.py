@@ -1,4 +1,5 @@
 import asyncio
+import threading
 
 import httpx
 import pytest
@@ -50,6 +51,41 @@ def test_analyze_returns_explainable_rule_result_without_model():
     assert result["source"] == "sms"
 
 
+def test_health_remains_responsive_during_analysis(monkeypatch):
+    analysis_started = threading.Event()
+    release_analysis = threading.Event()
+
+    def slow_assessment(*_args):
+        analysis_started.set()
+        release_analysis.wait(timeout=2)
+        return {"status": "complete"}
+
+    monkeypatch.setattr(api, "assess_message", slow_assessment)
+
+    async def scenario():
+        transport = httpx.ASGITransport(app=api.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            release_timer = threading.Timer(0.5, release_analysis.set)
+            release_timer.start()
+            analysis = asyncio.create_task(client.post("/analyze", json={"text": "test", "use_llm": False}))
+            try:
+                assert await asyncio.to_thread(analysis_started.wait, timeout=1)
+                health = await client.get("/health")
+                responsive_before_release = not release_analysis.is_set()
+                release_analysis.set()
+                result = await analysis
+            finally:
+                release_analysis.set()
+                release_timer.cancel()
+            return health, result, responsive_before_release
+
+    health, result, responsive_before_release = asyncio.run(scenario())
+
+    assert health.status_code == 200
+    assert result.status_code == 200
+    assert responsive_before_release
+
+
 def test_test_sample_image_routes_are_restricted():
     served = _request("GET", "/test-samples/bank_phish.jpg")
     unknown = _request("GET", "/test-samples/unknown.jpg")
@@ -97,6 +133,24 @@ def test_image_analysis_uses_local_ocr(monkeypatch):
     assert response.json()["source"] == "screenshot"
     assert response.json()["extracted_text"] == "Your account is blocked."
     assert response.json()["findings"]
+
+
+def test_extract_image_returns_text_without_creating_a_report(monkeypatch):
+    monkeypatch.setattr(api, "extract_text", lambda _image, _lang: "Text from screenshot")
+
+    def unexpected_analysis(*_args):
+        raise AssertionError("Text extraction must not run scam analysis.")
+
+    monkeypatch.setattr(api, "assess_message", unexpected_analysis)
+    response = _request(
+        "POST",
+        "/extract-image",
+        files={"file": ("message.png", b"local-image", "image/png")},
+        data={"lang": "en"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"extracted_text": "Text from screenshot"}
 
 
 def test_image_upload_rejects_unsupported_media_type():

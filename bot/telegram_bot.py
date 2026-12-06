@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from pathlib import Path
@@ -35,7 +36,7 @@ async def analyze_message(update: Update, _context: ContextTypes.DEFAULT_TYPE) -
         return
 
     use_llm = os.getenv("TELEGRAM_USE_LLM", "false").lower() in {"1", "true", "yes"}
-    result = assess_message(text, "telegram", "en", use_llm)
+    result = await asyncio.to_thread(assess_message, text, "telegram", "en", use_llm)
     top_reasons = result["findings"][:3]
     lines = [
         f"ScamShield score: {result['score']}/99 — {result['verdict']}",

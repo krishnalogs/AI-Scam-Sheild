@@ -1,7 +1,16 @@
 from io import BytesIO
+import math
+import os
+import shutil
+from pathlib import Path
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 import pytesseract
+
+if os.name == "nt" and not shutil.which("tesseract"):
+    installed_tesseract = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+    if installed_tesseract.is_file():
+        pytesseract.pytesseract.tesseract_cmd = str(installed_tesseract)
 
 MAX_IMAGE_PIXELS = 20_000_000
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
@@ -23,7 +32,13 @@ def extract_text(image_bytes: bytes, lang: str = "en") -> str:
             raise InvalidImage("Upload a PNG, JPEG, or WEBP image.")
         if image.width * image.height > MAX_IMAGE_PIXELS:
             raise InvalidImage("Image dimensions exceed the local processing limit.")
-        image = image.convert("RGB")
+        image = ImageOps.autocontrast(ImageOps.grayscale(image.convert("RGB")))
+        scale = min(2.0, math.sqrt(MAX_IMAGE_PIXELS / (image.width * image.height)))
+        if scale > 1:
+            image = image.resize(
+                (max(1, int(image.width * scale)), max(1, int(image.height * scale))),
+                Image.Resampling.LANCZOS,
+            )
         try:
             return pytesseract.image_to_string(image, lang=OCR_LANGUAGES.get(lang, "eng")).strip()
         except pytesseract.TesseractNotFoundError as error:
