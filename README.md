@@ -1,104 +1,68 @@
 # ScamShield
 
-ScamShield is a local web app for checking suspicious messages, emails, offers,
-call scripts, and links. Paste in the content (or upload a screenshot) and it
-shows the warning signs it found, the text that triggered them, and what you
-can do next.
+ScamShield checks suspicious messages, emails, offers, call scripts, images,
+and links. It explains what looks risky and suggests safer next steps.
 
-It is a second opinion, not a guarantee. A low score does not mean a message is
-safe, and ScamShield cannot verify who sent it.
+The hosted app is available here:
 
-## How ScamShield works, end to end
+[https://ai-scam-shield-one.vercel.app](https://ai-scam-shield-one.vercel.app)
 
-ScamShield is an evidence-based checker. It looks for warning signs in text and
-links, adds those signs together, and shows you why it reached a result.
+ScamShield is a second opinion, not a final decision. A low score does not mean
+that a message is safe.
 
-1. You paste a message, offer, email, or call script into the web page. You can
-   also upload a screenshot or use the browser extension or Telegram bot.
-2. The browser or extension sends the content to the local FastAPI service.
-3. If the input is a screenshot, Tesseract OCR reads the text on it.
-4. The rule engine compares the text with the patterns in `data/patterns.json`.
-   It looks for things such as urgency, threats, requests for passwords or
-   OTPs, upfront fees, secrecy, and pressure to download an app.
-5. The engine extracts links and checks each one for signs of risk. It may flag
-   an IP address, shortened link, lookalike brand name, punycode domain,
-   suspicious domain ending, or misleading URL. Trusted brand domains are kept
-   in `data/brands.json`.
-6. Every match has a weight. ScamShield adds the weights, applies any relevant
-   combination boosts, and turns the total into a score from 0 to 99.
-7. The app displays the score, a verdict, the exact matching text or URL,
-   explains why each finding matters, and suggests safer next steps.
+## How it works
 
-The score ranges are:
+1. The user pastes text or uploads a screenshot.
+2. The FastAPI application receives the request.
+3. Text rules check the message for pressure, threats, payment requests,
+   sensitive information requests, secrecy, and other warning signs.
+4. Link checks look for risky domains, shortened URLs, IP addresses, brand
+   impersonation, and suspicious endings.
+5. The app adds the matched weights and gives a score from 0 to 99.
+6. It shows the score, reasons, matching evidence, and safer next steps.
 
-| Score | Verdict |
+The result bands are:
+
+| Score | Result |
 | --- | --- |
-| 0–17 | Low-risk |
-| 18–41 | Be cautious |
-| 42–69 | Likely scam |
-| 70–99 | Almost certainly a scam |
+| 0-17 | Low-risk |
+| 18-41 | Be cautious |
+| 42-69 | Likely scam |
+| 70-99 | Almost certainly a scam |
 
-A model such as Ollama or Claude can add a plain-language explanation when
-enabled. The model does not calculate the score or change the rule findings.
-Reputation services such as Google Safe Browsing or VirusTotal are optional and
-only run for links when they are configured.
+ScamShield does not open links or visit the websites it checks.
 
-The complete flow is:
+## What you need
 
-```text
-Web page, browser extension, or Telegram bot
-                    |
-                    v
-               FastAPI service
-                    |
-        +-----------+------------+
-        |                        |
-        v                        v
-  Text rules and            Screenshot OCR
-  URL checks                       |
-        |                        |
-        +-----------+------------+
-                    |
-                    v
-         Score, findings, and advice
-                    |
-                    v
-       Optional model or reputation check
-```
-
-ScamShield does not open links or visit websites while checking them.
-
-## Requirements
-
-For the regular local setup:
+For the normal web app:
 
 - Python 3.11 or newer
-- [uv](https://docs.astral.sh/uv/)
-- Ollama is optional; install it if you want local AI explanations.
-- Tesseract OCR is optional for screenshot checks. Install the language data
-  you need (`eng`, `hin`, or `kan`).
+- `uv`
 
-The core checker does not need Azure, a database, or a cloud service. Ollama
-needs to download its model once; after that, inference runs locally.
+Optional tools:
 
-## Start ScamShield in Windows
+- Ollama for a local AI explanation
+- Tesseract for screenshot text
+- A Telegram bot token for the Telegram bot
+- Claude, Google Safe Browsing, or VirusTotal API keys for those optional features
 
-Use this path when you want to run ScamShield from the project folder.
+The normal rule check does not require any API key.
 
-### 1. Prepare the project
+## Run locally on Windows
 
-Open PowerShell in the project directory and run:
+### 1. Install the project
+
+Open PowerShell in the project folder and run:
 
 ```powershell
 uv sync
 Copy-Item .env.example .env
 ```
 
-The first command installs the Python dependencies. The second command creates
-your local `.env` file from the example. The project can be used without API
-keys.
+`uv sync` installs the dependencies. `Copy-Item` creates a local settings file.
+You do not need an API key for rules-only checking.
 
-### 2. Choose the analysis mode
+### 2. Choose a model mode
 
 Open `.env` and set `LLM_PROVIDER`:
 
@@ -191,16 +155,14 @@ keep real values only in `.env`, and never share the file publicly.
 
 ### Optional: load the browser extension
 
-1. Start the FastAPI service.
-2. Open `chrome://extensions` or Edge's `edge://extensions` page.
-3. Turn on Developer mode.
-4. Choose **Load unpacked**.
-5. Select the project's `extension` folder.
-6. Use the popup or right-click selected text or a link and choose
-   **Check with ScamShield**.
+1. Open `chrome://extensions` or `edge://extensions`.
+2. Turn on Developer mode.
+3. Choose **Load unpacked**.
+4. Select the project's `extension` folder.
 
-The extension sends checks to `http://127.0.0.1:8000` and requires the local API
-to remain running.
+The extension uses the hosted API, so no local server is required. You can paste
+text in the popup or right-click selected text or a link and choose
+**Check with ScamShield**.
 
 ### Optional: start the Telegram bot
 
@@ -232,51 +194,30 @@ entirely, set `LLM_PROVIDER=none` in `.env`. The API listens only on your own
 machine by default; do not expose it publicly without adding appropriate
 security controls.
 
-## Run it on Vercel
+## Deploy with Vercel
 
-This project includes a Vercel FastAPI entry point at `api/index.py` and routing
-configuration in `vercel.json`. Push these files with the rest of the project.
+The project uses `app.py` as the FastAPI entry point. It also keeps dependencies
+in `pyproject.toml` and `uv.lock`.
 
-In Vercel:
+1. Push the project to GitHub.
+2. Import the repository in Vercel.
+3. Keep Python/FastAPI as the detected framework.
+4. Add environment variables if a feature needs them.
+5. Deploy the project.
 
-1. Import the repository.
-2. Leave the framework preset as FastAPI or Other. Vercel should detect
-   `api/index.py` as the Python entry point.
-3. Add environment variables in **Project Settings > Environment Variables**.
-4. Deploy the project.
-5. Open `/health` on the deployed URL. It should return `{"status":"ok"}`.
-
-Recommended environment settings for a hosted rules-only demo:
+For a hosted rules-only app, set:
 
 ```dotenv
 LLM_PROVIDER=none
 ENABLE_REPUTATION=false
 ENABLE_RDAP_AGE=false
-CORS_ORIGINS=https://your-project.vercel.app
 ```
 
-Do not use Ollama on Vercel unless you provide a reachable Ollama service.
-A normal Ollama installation on your local computer is not available inside the
-Vercel serverless function. Claude can be configured with `ANTHROPIC_API_KEY`,
-but that sends submitted text to Anthropic.
+Ollama does not run in the Vercel serverless function unless it is provided by
+a reachable external service. Claude requires `ANTHROPIC_API_KEY` and sends text
+outside your local computer.
 
-For URL reputation checks on Vercel, enable the feature and add only the keys
-you use:
-
-```dotenv
-ENABLE_REPUTATION=true
-GOOGLE_SAFE_BROWSING_API_KEY=your_key_here
-VIRUSTOTAL_API_KEY=your_key_here
-ENABLE_RDAP_AGE=true
-```
-
-Vercel serverless instances do not include the complete Tesseract setup used by
-the Docker image. Screenshot analysis may be unavailable unless OCR is installed
-and configured in the deployment environment. Text analysis and the web interface
-remain usable.
-
-The Telegram bot is not started by Vercel. It uses polling and must run as a
-separate process on a computer or server.
+The Telegram bot must run separately. It is not started by Vercel.
 
 ## Run it with Docker
 
@@ -294,31 +235,32 @@ non-root user, and defaults to rules only. Ollama is restricted to loopback
 addresses, so the container cannot use Ollama running on your host; use the
 regular `uv` setup for that.
 
-## Model and reputation settings
+## Optional settings
 
-The `.env` file controls the optional model:
+The `.env` file controls optional features:
 
 ```dotenv
 LLM_PROVIDER=ollama
 OLLAMA_BASE_URL=http://127.0.0.1:11434
 OLLAMA_MODEL=qwen3:4b
 OLLAMA_TIMEOUT_SECONDS=90
+
+ENABLE_REPUTATION=false
+ENABLE_RDAP_AGE=false
+GOOGLE_SAFE_BROWSING_API_KEY=
+VIRUSTOTAL_API_KEY=
+
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_USE_LLM=false
 ```
 
-Set `LLM_PROVIDER` to `none`, `ollama`, or `claude`. Claude requires
-`ANTHROPIC_API_KEY`. Claude sends submitted message text to Anthropic.
+Use `LLM_PROVIDER=none` for rules only, `ollama` for a local model, or `claude`
+for Anthropic. Claude requires `ANTHROPIC_API_KEY`.
 
-Reputation checks are off by default. To enable them, set
-`ENABLE_REPUTATION=true` and add a Google Safe Browsing or VirusTotal API key.
-`ENABLE_RDAP_AGE=true` also checks registration age using RDAP. When enabled,
-the URL is sent to the configured provider; results are cached in memory for
-one hour. Reputation data can be incomplete or wrong.
+Reputation checks remain off unless `ENABLE_REPUTATION=true`. Google Safe
+Browsing and VirusTotal need API keys. RDAP domain-age checks need no API key.
 
-Don't paste real OTPs, passwords, PINs, CVVs, or full payment or identity
-numbers. The API doesn't save submitted messages or log their contents.
-Messages sent to the optional Telegram bot are handled by Telegram. The bot
-uses rules by default; setting `TELEGRAM_USE_LLM=true` enables the configured
-model provider.
+Do not enter OTPs, passwords, PINs, CVVs, payment details, or identity numbers.
 
 ## Screenshots
 
@@ -342,29 +284,6 @@ curl.exe -X POST http://127.0.0.1:8000/analyze `
 `screenshot`. `lang` can be `en`, `hi`, `kn`, or `hinglish`. Text is limited to
 15,000 characters. The response includes the score, verdict, findings,
 evidence, URL flags, highlighted text ranges, advice, and optional model result.
-
-## Browser extension
-
-Start the local API, then load the `extension` folder as an unpacked extension
-from Chrome or Edge's extensions page (turn on Developer mode first). The
-popup checks pasted content. You can also right-click selected text or a link
-and choose **Check with ScamShield**. On a page, the extension checks up to 12
-links that have suspicious URL traits and marks risky ones. It sends checks to
-the local API and does not open the links. The extension needs permission to
-inspect links on web pages; see `extension/README.md`.
-
-## Telegram bot
-
-The bot is optional and requires a Telegram bot token. Add
-`TELEGRAM_BOT_TOKEN` to `.env`, then run:
-
-```powershell
-uv run python -m bot.telegram_bot
-```
-
-Forward or send a text message to the bot to get its score, up to three
-findings, and advice. Telegram processes anything you send to the bot, so don't
-send secrets or account credentials.
 
 ## Tests and examples
 
@@ -393,28 +312,8 @@ changes, not a measure of real-world accuracy.
   [cybercrime.gov.in](https://cybercrime.gov.in/). SMS spam can be reported to
   **1909** where applicable.
 
-## Demo and next steps
+## Public hosting notice
 
-For a short demo, start Ollama and ScamShield, analyze the KYC sample, then
-compare it with the legitimate delivery sample. Point out the matching phrases,
-URL checks, and advice. Set `LLM_PROVIDER=none` to show the rules-only path.
-
-**Pitch:** ScamShield shows the specific words and link signals behind its
-warnings, so people can judge the evidence instead of trusting an unexplained
-AI score. Its local rules, OCR, and Ollama option keep the normal workflow on
-the user's machine; any external provider is an explicit choice.
-
-Possible future work includes email add-ons, mobile share-sheet support, and an
-embeddable SDK. Hosting on Render or Railway, or exposing a temporary demo
-tunnel, is not configured. For a hosted demo, use `LLM_PROVIDER=none` and a
-start command that binds Uvicorn to `0.0.0.0` and the platform's `PORT`. For
-example:
-
-```sh
-uv run uvicorn backend.app:app --host 0.0.0.0 --port "${PORT:-8000}"
-```
-
-A temporary ngrok or Cloudflare Tunnel can forward to the local port, but it
-makes your API reachable from outside your machine. Use synthetic examples,
-keep the URL private, and stop the tunnel after the demo. This API has no
-authentication, so don't leave it publicly exposed.
+The hosted API has no authentication. Do not send real OTPs, passwords, PINs,
+CVVs, payment details, or identity numbers. Use sample information and treat
+every result as a reason to verify independently.

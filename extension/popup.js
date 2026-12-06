@@ -32,7 +32,7 @@ button.addEventListener("click", async () => {
   button.textContent = "Analyzing…";
   result.textContent = "";
   try {
-    const response = await fetch("http://127.0.0.1:8000/analyze", {
+    const response = await fetch("https://ai-scam-shield-one.vercel.app/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: input.value, source: "web", lang: "en", use_llm: true })

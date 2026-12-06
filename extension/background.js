@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000/analyze";
+const API_URL = "https://ai-scam-shield-one.vercel.app/analyze";
 const MAX_CONTEXT_LENGTH = 15000;
 
 chrome.runtime.onInstalled.addListener(() => {
