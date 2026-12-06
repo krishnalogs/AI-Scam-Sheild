@@ -1,19 +1,62 @@
-# ScamShield browser extension
+# ScamShield Browser Extension
+
+This extension lets you check suspicious text and links with ScamShield from Chrome or Edge.
 
 ## Install
 
-1. In Chrome or Edge, open the extensions page and enable Developer mode.
-2. Choose **Load unpacked** and select this `extension` folder.
-3. Use the toolbar popup to analyze text, or right-click selected text or a link and choose **Check with ScamShield**.
+1. Open `chrome://extensions` in Chrome or `edge://extensions` in Microsoft Edge.
+2. Turn on **Developer mode**.
+3. Select **Load unpacked**.
+4. Choose the `extension` folder inside this project.
 
-The extension sends submitted text and selected link URLs to the hosted ScamShield API:
+The extension should appear as a ScamShield icon in the browser toolbar.
+
+## How to use it
+
+Open the popup and enter a message, link, or call script. Select **Analyze on ScamShield** to send that text to the hosted API.
+
+You can also:
+
+- Select text on a page, right-click it, and choose **Check with ScamShield**.
+- Right-click a link and choose **Check with ScamShield**.
+
+The extension does not open links during a check.
+
+## Automatic link scanning
+
+Automatic scanning is turned off by default.
+
+In the popup, enable **Automatic page-link scanning** if you want the content script to examine suspicious-looking links on pages you visit.
+
+When enabled:
+
+- It checks candidate links on HTTP and HTTPS pages.
+- It stops after 12 candidate links on one page.
+- It marks a link as suspicious only when the ScamShield result is risky enough.
+- The setting can be turned off again from the popup.
+
+## Privacy
+
+Manual analysis and enabled automatic scanning send text or link URLs to:
 
 `https://ai-scam-shield-one.vercel.app/analyze`
 
-It does not open checked links. The content script runs on HTTP and HTTPS pages and badges links with suspicious URL traits. A maximum of 12 candidate links per page are checked.
+Do not enter real OTPs, passwords, PINs, CVVs, payment details, or identity numbers.
 
-The extension stores the latest result locally in the browser. Submitted text is processed by the hosted API, so use the hosted service's privacy notice before entering sensitive information.
+The extension stores the most recent result and its setting in browser local storage. Automatic page-link scanning should be enabled only if you accept that suspected links may be sent to the hosted API.
 
-## Use with a local API instead
+## Use a local API
 
-To run checks through a local ScamShield server, change the API URL in `background.js` and `popup.js` to `http://127.0.0.1:8000/analyze`, change the host permission in `manifest.json`, and start the local API first.
+The browser extension normally uses the hosted API. To use a local server instead:
+
+1. Start ScamShield on `http://127.0.0.1:8000`.
+2. Replace the API URL in `background.js` and `popup.js` with `http://127.0.0.1:8000/analyze`.
+3. Replace the hosted host permission in `manifest.json` with `http://127.0.0.1:8000/*`.
+4. Reload the extension from the browser extensions page.
+
+## Files
+
+- `manifest.json` defines permissions and extension entry points.
+- `background.js` sends requests and handles context-menu checks.
+- `content.js` handles optional automatic link scanning on pages.
+- `popup.html`, `popup.css`, and `popup.js` provide the extension popup.

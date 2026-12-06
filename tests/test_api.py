@@ -50,6 +50,16 @@ def test_analyze_returns_explainable_rule_result_without_model():
     assert result["source"] == "sms"
 
 
+def test_test_sample_image_routes_are_restricted():
+    served = _request("GET", "/test-samples/bank_phish.jpg")
+    unknown = _request("GET", "/test-samples/unknown.jpg")
+
+    assert served.status_code == 200
+    assert served.headers["content-type"].startswith("image/")
+    assert unknown.status_code == 404
+    assert unknown.json()["error"] is not None
+
+
 def test_unavailable_model_is_explicitly_reported_as_rules_only(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "ollama")
     monkeypatch.setattr(api, "analyze_with_llm", lambda *_args: None)

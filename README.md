@@ -1,36 +1,41 @@
 # ScamShield
 
-ScamShield checks suspicious messages, emails, offers, call scripts, images,
-and links. It explains what looks risky and suggests safer next steps.
+ScamShield is a small web app that helps people check suspicious messages, emails, links, calls, offers, and screenshots. It looks for warning signs such as urgency, requests for money or OTPs, secret instructions, and fake-looking domains.
 
-The hosted app is available here:
+You can try the online app at [ai-scam-shield-one.vercel.app](https://ai-scam-shield-one.vercel.app), or run it on your own computer.
 
-[https://ai-scam-shield-one.vercel.app](https://ai-scam-shield-one.vercel.app)
+ScamShield gives a second opinion. It cannot prove that a message or website is safe or malicious. A low score is not a guarantee of safety.
 
-ScamShield is a second opinion, not a final decision. A low score does not mean
-that a message is safe.
+## How the app works
 
-## How it works
+When someone submits text:
 
-1. The user pastes text or uploads a screenshot.
-2. The FastAPI application receives the request.
-3. Text rules check the message for pressure, threats, payment requests,
-   sensitive information requests, secrecy, and other warning signs.
-4. Link checks look for risky domains, shortened URLs, IP addresses, brand
-   impersonation, and suspicious endings.
-5. The app adds the matched weights and gives a score from 0 to 99.
-6. It shows the score, reasons, matching evidence, and safer next steps.
+1. The web page sends the text to the FastAPI backend.
+2. The engine checks for known scam patterns and suspicious links.
+3. The app combines the matches into a score from 0 to 99.
+4. The user gets a result, reasons, evidence, and suggested next steps.
 
-The result bands are:
+The score bands are:
 
-| Score | Result |
+| Score | Meaning |
 | --- | --- |
-| 0-17 | Low-risk |
+| 0-17 | Low risk |
 | 18-41 | Be cautious |
 | 42-69 | Likely scam |
 | 70-99 | Almost certainly a scam |
 
-ScamShield does not open links or visit the websites it checks.
+ScamShield does not open links or visit websites.
+
+## Project folders
+
+- `frontend/` contains the web page shown in the browser.
+- `backend/` contains the API, scam rules, OCR, LLM, and reputation checks.
+- `api/` contains the entry point used when deploying to Vercel.
+- `extension/` contains the Chrome and Edge browser extension.
+- `bot/` contains the Telegram bot.
+- `tests/` contains automated tests and test files.
+- `tests/test_samples/` contains text examples and sample screenshots.
+- `data/` contains data used by the application.
 
 ## What you need
 
@@ -196,9 +201,12 @@ sent to the bot, so do not send passwords, OTPs, PINs, or identity numbers.
 If you want Ollama explanations through Telegram, set
 `TELEGRAM_USE_LLM=true`, keep Ollama running, and use `LLM_PROVIDER=ollama`.
 
-On the web page, paste the message or URL, choose its source and language, and
-select **Analyze**. To check a screenshot, choose a PNG, JPEG, or WEBP file and
-select **Analyze screenshot**. The built-in samples are handy for a quick try.
+On the web page, paste your own message or URL, choose where it came from and
+select **Analyze**. The category buttons are prompts only. They highlight a type
+of issue and leave the text box empty for you to describe.
+
+To check a screenshot, select one of the test screenshots or upload a PNG, JPEG,
+or WEBP file, then select **Analyze screenshot**.
 
 If Ollama is not running, the rule check still works. To turn off model calls
 entirely, set `LLM_PROVIDER=none` in `.env`. The API listens only on your own
@@ -273,12 +281,19 @@ Browsing and VirusTotal need API keys. RDAP domain-age checks need no API key.
 
 Do not enter OTPs, passwords, PINs, CVVs, payment details, or identity numbers.
 
-## Screenshots
+## Test the screenshot feature
 
-Screenshot text is read locally with Tesseract. Install Tesseract and the
-language packs on your machine before using image analysis. Hinglish currently
-uses the English OCR model. Images over 5 MB, unsupported image formats, or
-screenshots with no readable text are rejected.
+The app can read text from PNG, JPEG, and WEBP images. It does not upload the image to an OCR website. Text is extracted on the local computer with Tesseract.
+
+For quick tests, use the built-in screenshot selector. The files are stored in [tests/test_samples](tests/test_samples):
+
+- `bank_phish.jpg`
+- `sms_sample.png`
+- `whatsapp_sample.jpg`
+- `parcel_free.jpg`
+- `fake job.jpg`
+
+You can also choose any PNG, JPEG, or WEBP image from your computer. The file must be 5 MB or smaller and contain readable text.
 
 ## API
 
@@ -296,35 +311,41 @@ curl.exe -X POST http://127.0.0.1:8000/analyze `
 15,000 characters. The response includes the score, verdict, findings,
 evidence, URL flags, highlighted text ranges, advice, and optional model result.
 
-## Tests and examples
+## Run the tests
 
-Install the development dependencies and run the test suite:
+Install the development tools:
 
 ```powershell
 uv sync --group dev
+```
+
+Run every automated test:
+
+```powershell
 uv run --group dev python -m pytest
+```
+
+Run the simple text evaluation:
+
+```powershell
 uv run --group dev python -m tests.evaluate
 ```
 
-The evaluator uses 24 labeled examples (12 scam, 12 legitimate) and prints a
-confusion matrix, precision, and recall. This small sample is for checking
-changes, not a measure of real-world accuracy.
+The evaluation uses 24 example messages in [tests/test_samples/examples.json](tests/test_samples/examples.json): 12 scam examples and 12 legitimate examples. It prints precision and recall so you can see whether a code change caused the result to improve or worsen.
 
-## Limitations
+These examples are made for testing. They are not enough to prove that the app works accurately in every real situation.
 
-- Scam messages change, and the rules can miss new tricks or flag legitimate
-  wording. Always check the evidence and verify important requests through
-  contact details you find independently.
-- A suspicious URL signal does not prove a site is malicious. ScamShield does
-  not follow redirects or check whether a real account has been compromised.
-- Model output and reputation results can be wrong. Treat them as supporting
-  information, not verified facts.
-- In India, report financial cyber fraud at **1930** or
-  [cybercrime.gov.in](https://cybercrime.gov.in/). SMS spam can be reported to
-  **1909** where applicable.
+## Important limits
 
-## Public hosting notice
+- Scam messages change often, so the app may miss a new type of scam or mark a real message as suspicious.
+- A risky-looking link is not proof that the link is harmful.
+- AI explanations and reputation checks can make mistakes.
+- Use the result as a reason to verify the request yourself through an official phone number or website.
 
-The hosted API has no authentication. Do not send real OTPs, passwords, PINs,
-CVVs, payment details, or identity numbers. Use sample information and treat
-every result as a reason to verify independently.
+In India, report financial cyber fraud to **1930** or [cybercrime.gov.in](https://cybercrime.gov.in/). You can report SMS spam to **1909** where the service is available.
+
+## Privacy warning
+
+The hosted API is public and does not require authentication. Do not enter real OTPs, passwords, PINs, CVVs, bank details, payment information, or identity numbers.
+
+Gemini and Claude send the submitted text to their providers. Rules-only mode and Ollama keep the normal text check on your own computer. Ollama still requires the app and model to be running locally.

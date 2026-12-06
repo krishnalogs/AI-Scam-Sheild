@@ -155,6 +155,14 @@ async def health():
     return {"status": "ok", "llm_provider": os.environ.get("LLM_PROVIDER", "ollama").lower()}
 
 
+@app.get("/test-samples/{filename}")
+async def test_sample(filename: str):
+    allowed = {"bank_phish.jpg", "fake job.jpg", "parcel_free.jpg", "sms_sample.png", "whatsapp_sample.jpg"}
+    if filename not in allowed:
+        raise HTTPException(status_code=404, detail="Test image not found.")
+    return FileResponse(ROOT / "tests" / "test_samples" / filename)
+
+
 @app.post("/analyze")
 async def analyze(request: AnalysisRequest):
     return assess_message(request.text, request.source, request.lang, request.use_llm)

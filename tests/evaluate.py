@@ -8,7 +8,7 @@ THRESHOLD = 42
 
 
 def main() -> None:
-    examples = json.loads((ROOT / "tests" / "data" / "examples.json").read_text(encoding="utf-8"))
+    examples = json.loads((ROOT / "tests" / "test_samples" / "examples.json").read_text(encoding="utf-8"))
     true_positive = false_positive = true_negative = false_negative = 0
     failures = []
 

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ScamShield",
   "version": "1.0.0",
-  "description": "Check selected messages and suspicious links with your local ScamShield API.",
+  "description": "Check selected messages and suspicious links with ScamShield.",
   "permissions": ["contextMenus", "storage"],
   "host_permissions": ["https://ai-scam-shield-one.vercel.app/*"],
   "background": {

@@ -114,7 +114,7 @@ def test_pattern_file_is_configurable_and_includes_required_rule_groups():
 
 
 def test_labelled_dataset_has_at_least_twenty_balanced_examples():
-    examples = json.loads((ROOT / "tests" / "data" / "examples.json").read_text(encoding="utf-8"))
+    examples = json.loads((ROOT / "tests" / "test_samples" / "examples.json").read_text(encoding="utf-8"))
 
     assert len(examples) >= 20
     assert {item["label"] for item in examples} == {"scam", "legitimate"}
