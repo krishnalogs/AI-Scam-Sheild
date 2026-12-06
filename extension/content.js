@@ -57,13 +57,16 @@
     if (root.querySelectorAll) root.querySelectorAll("a[href]").forEach(inspectLink);
   }
 
-  scan(document);
-  const observer = new MutationObserver((records) => {
-    for (const record of records) {
-      record.addedNodes.forEach((node) => {
-        if (node instanceof Element) scan(node);
-      });
-    }
+  chrome.storage.local.get(["remotePageScanning"], (stored) => {
+    if (stored.remotePageScanning !== true) return;
+    scan(document);
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        record.addedNodes.forEach((node) => {
+          if (node instanceof Element) scan(node);
+        });
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
 })();

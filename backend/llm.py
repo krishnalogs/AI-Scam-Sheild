@@ -191,9 +191,10 @@ def _call_gemini(text: str, findings: list[dict], lang: str) -> dict:
         ],
         "generationConfig": {
             "temperature": 0.2,
-            "maxOutputTokens": 384,
+            "maxOutputTokens": 1024,
             "responseMimeType": "application/json",
-            "responseSchema": RESPONSE_SCHEMA,
+            "responseJsonSchema": RESPONSE_SCHEMA,
+            "thinkingConfig": {"thinkingBudget": 0},
         },
     }
     request = Request(

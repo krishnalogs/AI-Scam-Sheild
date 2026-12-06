@@ -50,6 +50,19 @@ button:disabled {
   cursor: wait;
 }
 
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+.toggle input {
+  width: 16px;
+  height: 16px;
+}
+
 .privacy,
 .disclaimer {
   font-size: 12px;

@@ -68,7 +68,12 @@ def test_gemini_provider_uses_ai_studio(monkeypatch):
     request = open_remote.call_args.args[0]
     assert "generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" in request.full_url
     assert "key=test-key" in request.full_url
-    assert json.loads(request.data)["generationConfig"]["responseMimeType"] == "application/json"
+    generation_config = json.loads(request.data)["generationConfig"]
+    assert generation_config["responseMimeType"] == "application/json"
+    assert "responseJsonSchema" in generation_config
+    assert "responseSchema" not in generation_config
+    assert generation_config["thinkingConfig"]["thinkingBudget"] == 0
+    assert generation_config["maxOutputTokens"] >= 1024
     assert result["provider"] == "gemini"
 
 

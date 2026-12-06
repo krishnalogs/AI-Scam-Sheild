@@ -1,6 +1,7 @@
 const input = document.getElementById("message");
 const button = document.getElementById("analyze");
 const result = document.getElementById("result");
+const remotePageScanning = document.getElementById("remote-page-scanning");
 
 function showResult(report) {
   result.replaceChildren();
@@ -22,9 +23,14 @@ function showResult(report) {
   }
 }
 
-chrome.storage.local.get(["latestAnalysis", "latestAnalysisError"], (stored) => {
+chrome.storage.local.get(["latestAnalysis", "latestAnalysisError", "remotePageScanning"], (stored) => {
+  remotePageScanning.checked = stored.remotePageScanning === true;
   if (stored.latestAnalysis) showResult(stored.latestAnalysis);
   else if (stored.latestAnalysisError) result.textContent = stored.latestAnalysisError;
+});
+
+remotePageScanning.addEventListener("change", () => {
+  chrome.storage.local.set({ remotePageScanning: remotePageScanning.checked });
 });
 
 button.addEventListener("click", async () => {

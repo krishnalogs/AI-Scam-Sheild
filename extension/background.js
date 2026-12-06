@@ -37,9 +37,15 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "scamshield-analyze" || typeof message.text !== "string") return;
-  analyzeText(message.text, "web", false).then(
-    (result) => sendResponse({ ok: true, score: result.score, verdict: result.verdict, flags: result.urls?.[0]?.flags || [] }),
-    (error) => sendResponse({ ok: false, error: error.message })
-  );
+  chrome.storage.local.get(["remotePageScanning"], (stored) => {
+    if (stored.remotePageScanning !== true) {
+      sendResponse({ ok: false, error: "Automatic page scanning is disabled." });
+      return;
+    }
+    analyzeText(message.text, "web", false).then(
+      (result) => sendResponse({ ok: true, score: result.score, verdict: result.verdict, flags: result.urls?.[0]?.flags || [] }),
+      (error) => sendResponse({ ok: false, error: error.message })
+    );
+  });
   return true;
 });
