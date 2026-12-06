@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>ScamShield — Check before you act</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f5f7fb;
+      --surface: #fff;
+      --surface-soft: #eef2f8;
+      --ink: #172033;
+      --muted: #596579;
+      --line: #d7deea;
+      --primary: #2457a6;
+      --primary-hover: #19427f;
+      --green: #178254;
+      --amber: #a45e00;
+      --red: #bd302b;
+      --shadow: 0 12px 32px rgb(22 36 62 / 8%);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #111827;
+      --surface: #1b2535;
+      --surface-soft: #263248;
+      --ink: #f2f5fa;
+      --muted: #b6c0d0;
+      --line: #3a4860;
+      --primary: #82b4ff;
+      --primary-hover: #a7cbff;
+      --green: #52d49a;
+      --amber: #ffc46b;
+      --red: #ff827d;
+      --shadow: 0 12px 32px rgb(0 0 0 / 22%);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--page);
+      color: var(--ink);
+      line-height: 1.55;
+      padding:
+        max(0px, env(safe-area-inset-top))
+        max(0px, env(safe-area-inset-right))
+        max(0px, env(safe-area-inset-bottom))
+        max(0px, env(safe-area-inset-left));
+    }
+    button, select, textarea, input { font: inherit; }
+    button, select { min-height: 44px; }
+    button { cursor: pointer; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid #6fa8ff;
+      outline-offset: 2px;
+    }
+    a { color: var(--primary); }
+    .shell { max-width: 1040px; margin: 0 auto; padding: 20px 24px 36px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; font-weight: 800; }
+    .brand-mark {
+      display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px;
+      background: var(--primary); color: #fff; font-weight: 900;
+    }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .local-badge { color: var(--green); font-size: .85rem; font-weight: 700; }
+    .theme-button, .secondary-button {
+      border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+      padding: 8px 13px;
+    }
+    .hero { padding: 42px 0 26px; max-width: 760px; }
+    .eyebrow { margin: 0 0 10px; color: var(--primary); font-size: .78rem; font-weight: 800; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 3.8rem); line-height: 1.06; letter-spacing: -.04em; }
+    .hero p:last-child { color: var(--muted); font-size: 1.08rem; max-width: 680px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .analyzer { padding: clamp(18px, 4vw, 30px); }
+    .panel-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 20px; }
+    h2 { margin: 0; font-size: 1.35rem; }
+    h3 { margin: 0 0 10px; font-size: 1.05rem; }
+    .subtle { color: var(--muted); margin: 6px 0 0; }
+    .sample-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    .sample-button { min-height: 36px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 6px 12px; font-size: .85rem; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label { display: block; margin-bottom: 6px; font-weight: 700; }
+    select, textarea, input[type="file"] {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+      padding: 11px 12px;
+    }
+    textarea { min-height: 174px; resize: vertical; }
+    .text-label { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
+    .counter, .hint { color: var(--muted); font-size: .88rem; }
+    .privacy {
+      padding: 12px 14px; margin: 12px 0; border-left: 4px solid var(--green);
+      border-radius: 6px; background: var(--surface-soft); color: var(--muted); font-size: .92rem;
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+    .primary-button {
+      border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 800; padding: 10px 18px;
+    }
+    :root[data-theme="dark"] .primary-button { color: #101827; }
+    .primary-button:hover { background: var(--primary-hover); }
+    .primary-button:disabled { opacity: .6; cursor: wait; }
+    .checkbox { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .checkbox input { width: 18px; height: 18px; }
+    .error { min-height: 1.5em; color: var(--red); font-weight: 700; }
+    .results { display: none; margin-top: 24px; }
+    .results.visible { display: block; }
+    .result-head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 24px; padding: 24px; }
+    .gauge {
+      --score: 0;
+      --gauge-color: var(--green);
+      display: grid; width: 126px; aspect-ratio: 1; place-items: center; border-radius: 50%;
+      background: conic-gradient(var(--gauge-color) calc(var(--score) * 1%), var(--surface-soft) 0);
+      transition: background 500ms ease;
+    }
+    .gauge.low { --gauge-color: var(--green); }
+    .gauge.medium { --gauge-color: var(--amber); }
+    .gauge.high { --gauge-color: var(--red); }
+    .gauge-inner { display: grid; width: 94px; aspect-ratio: 1; place-content: center; border-radius: 50%; background: var(--surface); text-align: center; }
+    .gauge-score { font-size: 1.65rem; font-weight: 900; line-height: 1; }
+    .gauge-label { color: var(--muted); font-size: .74rem; }
+    .verdict { margin: 3px 0 6px; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+    .llm-note { color: var(--muted); margin: 0; }
+    .result-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; margin-top: 16px; }
+    .result-section { padding: 22px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip, .flag {
+      display: inline-flex; border: 1px solid var(--line); border-radius: 999px;
+      padding: 3px 9px; color: var(--muted); font-size: .8rem;
+    }
+    .finding-list, .url-list, .advice-list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+    .finding { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .finding-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 800; }
+    .severity { font-size: .72rem; text-transform: uppercase; font-weight: 900; letter-spacing: .06em; }
+    .severity.high { color: var(--red); }
+    .severity.medium { color: var(--amber); }
+    .severity.low { color: var(--green); }
+    .finding p { margin: 7px 0; color: var(--muted); }
+    .evidence { margin: 8px 0 0; padding: 9px 12px; border-left: 3px solid var(--primary); border-radius: 4px; background: var(--surface-soft); overflow-wrap: anywhere; }
+    mark { border-radius: 3px; background: #ffe28a; color: #332500; padding: 0 2px; }
+    :root[data-theme="dark"] mark { background: #70520a; color: #fff2c4; }
+    .highlight-box { line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .advice-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .advice-columns h3 { margin-bottom: 8px; }
+    .advice-list li { position: relative; padding-left: 22px; }
+    .advice-list li::before { position: absolute; left: 0; font-weight: 900; }
+    .do-list li::before { content: "✓"; color: var(--green); }
+    .dont-list li::before { content: "×"; color: var(--red); }
+    .url-code { display: block; font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+    .report-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .reporting { margin-top: 16px; padding: 18px 22px; }
+    .footer { margin: 26px 0 0; color: var(--muted); font-size: .88rem; text-align: center; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .spinner { display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 700px) {
+      .shell { padding: 16px 16px 28px; }
+      .hero { padding: 32px 0 22px; }
+      .result-grid, .advice-columns { grid-template-columns: 1fr; }
+      .result-head { grid-template-columns: 90px 1fr; gap: 16px; padding: 18px; }
+      .gauge { width: 90px; }
+      .gauge-inner { width: 68px; }
+      .field-grid { grid-template-columns: 1fr; }
+      .local-badge { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>ScamShield</span></div>
+      <div class="top-actions">
+        <span class="local-badge">● Local-first analysis</span>
+        <button id="theme-toggle" class="theme-button" type="button" aria-label="Toggle color theme">Dark mode</button>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">PAUSE · CHECK · THEN DECIDE</p>
+      <h1 id="page-title">Understand the warning signs.</h1>
+      <p>Check a suspicious message, link, offer, or call script. ScamShield explains its findings so you can verify independently and choose a safer next step.</p>
+    </section>
+
+    <section class="panel analyzer" aria-labelledby="analyze-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="analyze-title">Analyze suspicious content</h2>
+          <p class="subtle">Paste the message as received, including an email subject if available.</p>
+        </div>
+      </div>
+      <div class="sample-row" aria-label="Sample messages">
+        <button class="sample-button" data-sample="kyc" type="button">KYC / bank phish</button>
+        <button class="sample-button" data-sample="parcel" type="button">Parcel fee</button>
+        <button class="sample-button" data-sample="job" type="button">Fake job offer</button>
+        <button class="sample-button" data-sample="arrest" type="button">Digital-arrest call</button>
+        <button class="sample-button" data-sample="legitimate" type="button">Legitimate notice</button>
+      </div>
+      <form id="analysis-form">
+        <div class="field-grid">
+          <div>
+            <label for="source">Where did you receive it?</label>
+            <select id="source">
+              <option value="sms">SMS / text</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Email</option>
+              <option value="web">Website / social media</option>
+              <option value="call">Call script</option>
+            </select>
+          </div>
+          <div>
+            <label for="lang">Content language</label>
+            <select id="lang">
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="kn">Kannada</option>
+              <option value="hinglish">Hinglish</option>
+            </select>
+          </div>
+        </div>
+        <div class="text-label">
+          <label for="message">Message, URL, or call script</label>
+          <span id="counter" class="counter">0 / 15,000</span>
+        </div>
+        <textarea id="message" maxlength="15000" autocomplete="off" spellcheck="false" placeholder="Paste suspicious content here. Never include a real OTP, password, CVV, or full card number."></textarea>
+        <p class="privacy">Privacy: analysis runs on your device with local rules and Ollama by default. Submissions are not stored. Links are analyzed as text and never opened.</p>
+        <div class="controls">
+          <button id="analyze-button" class="primary-button" type="submit">Analyze</button>
+          <button id="clear-button" class="secondary-button" type="button">Clear</button>
+          <label class="checkbox"><input id="use-llm" type="checkbox" checked> Local AI second opinion</label>
+        </div>
+      </form>
+      <div class="field-grid" style="margin-top:20px">
+        <div>
+          <label for="image-file">Or analyze a screenshot</label>
+          <input id="image-file" type="file" accept="image/png,image/jpeg,image/webp">
+          <p class="hint">PNG, JPEG, or WEBP; up to 5 MB. OCR runs locally.</p>
+        </div>
+        <div style="display:flex;align-items:end">
+          <button id="image-button" class="secondary-button" type="button">Analyze screenshot</button>
+        </div>
+      </div>
+      <p id="error-message" class="error" role="alert" aria-live="assertive"></p>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="result-title" aria-live="polite">
+      <div class="panel result-head">
+        <div id="gauge" class="gauge low" role="img" aria-label="Risk score">
+          <div class="gauge-inner"><span id="score" class="gauge-score">0</span><span class="gauge-label">/ 100</span></div>
+        </div>
+        <div>
+          <p class="eyebrow">ASSESSMENT</p>
+          <h2 id="result-title" class="verdict"></h2>
+          <p id="llm-note" class="llm-note"></p>
+        </div>
+      </div>
+      <div class="result-grid">
+        <section class="panel result-section" aria-labelledby="tactics-title">
+          <h3 id="tactics-title">Detected tactics</h3>
+          <div id="tactics" class="chips"></div>
+        </section>
+        <section class="panel result-section" aria-labelledby="links-title">
+          <h3 id="links-title">Links and domains</h3>
+          <ul id="urls" class="url-list"></ul>
+        </section>
+      </div>
+      <section class="panel result-section" style="margin-top:16px" aria-labelledby="findings-title">
+        <h3 id="findings-title">Why it may be risky</h3>
+        <ol id="findings" class="finding-list"></ol>
+      </section>
+      <section class="panel result-section" style="margin-top:16px" aria-labelledby="highlight-title">
+        <h3 id="highlight-title">Suspicious text in the original</h3>
+        <div id="highlighted-text" class="highlight-box"></div>
+      </section>
+      <section class="panel result-section" style="margin-top:16px" aria-labelledby="advice-title">
+        <h3 id="advice-title">Safer next steps</h3>
+        <div class="advice-columns">
+          <div><h3>Do</h3><ul id="do-list" class="advice-list do-list"></ul></div>
+          <div><h3>Don't</h3><ul id="dont-list" class="advice-list dont-list"></ul></div>
+        </div>
+      </section>
+      <section class="panel result-section" style="margin-top:16px">
+        <h3>AI second opinion (does not affect the rule score)</h3>
+        <p id="llm-summary" class="subtle"></p>
+        <ul id="llm-reasons" class="advice-list"></ul>
+        <p id="safe-reply" class="subtle"></p>
+      </section>
+      <div class="report-actions"><button id="copy-report" class="secondary-button" type="button">Copy report</button></div>
+      <section class="panel reporting" aria-labelledby="reporting-title">
+        <h3 id="reporting-title">Report suspected cyber fraud in India</h3>
+        <p class="subtle">For urgent financial cyber fraud, call <strong>1930</strong> and report at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a>. Forward suspected SMS to <strong>1909</strong> where applicable.</p>
+      </section>
+    </section>
+
+    <footer class="footer">ScamShield can miss scams or flag legitimate content. A low score is not proof of safety. Verify through a trusted channel you find independently.</footer>
+  </main>
+  <script>
+    "use strict";
+    const samples = {
+      kyc: {
+        source: "sms",
+        text: "Dear customer, your SBI account will be blocked today. Update KYC immediately and share your OTP at https://sbi-kyc-update.example.com/verify"
+      },
+      parcel: {
+        source: "sms",
+        text: "India Post: Your parcel is held at customs. Pay a refundable redelivery fee within 2 hours at https://indiapost-delivery-fee.top/track"
+      },
+      job: {
+        source: "whatsapp",
+        text: "Congratulations! You won a work-from-home job earning Rs 50,000 daily. Pay a refundable registration fee by UPI collect request to secure your position."
+      },
+      arrest: {
+        source: "call",
+        text: "This is CBI. Your Aadhaar is linked to a crime and you are under digital arrest. Stay on video call, do not tell anyone, and transfer money to a safe account immediately."
+      },
+      legitimate: {
+        source: "email",
+        text: "Your Amazon.in order 123-4567890-1234567 is out for delivery today. Track it in the official app or at https://www.amazon.in/gp/css/order-history"
+      }
+    };
+
+    const form = document.getElementById("analysis-form");
+    const message = document.getElementById("message");
+    const source = document.getElementById("source");
+    const lang = document.getElementById("lang");
+    const useLlm = document.getElementById("use-llm");
+    const errorMessage = document.getElementById("error-message");
+    const results = document.getElementById("results");
+    const severityRank = { high: 0, medium: 1, low: 2 };
+    let latestReport = null;
+
+    function element(tag, value, className) {
+      const node = document.createElement(tag);
+      if (value !== undefined && value !== null) node.textContent = String(value);
+      if (className) node.className = className;
+      return node;
+    }
+
+    function addItems(list, values) {
+      list.replaceChildren();
+      for (const value of values || []) list.append(element("li", value));
+    }
+
+    function renderHighlights(text, ranges) {
+      const container = document.getElementById("highlighted-text");
+      container.replaceChildren();
+      const fragment = document.createDocumentFragment();
+      const codePointOffsets = [0];
+      for (const character of text) {
+        codePointOffsets.push(codePointOffsets[codePointOffsets.length - 1] + character.length);
+      }
+      const toUtf16Offset = value => {
+        const index = Number.isFinite(Number(value)) ? Math.trunc(Number(value)) : 0;
+        return codePointOffsets[Math.max(0, Math.min(codePointOffsets.length - 1, index))];
+      };
+      let position = 0;
+      for (const range of ranges || []) {
+        const start = Math.max(position, Math.min(text.length, toUtf16Offset(range[0])));
+        const end = Math.max(start, Math.min(text.length, toUtf16Offset(range[1])));
+        if (start > position) fragment.append(document.createTextNode(text.slice(position, start)));
+        if (end > start) {
+          const mark = element("mark", text.slice(start, end));
+          fragment.append(mark);
+          position = end;
+        }
+      }
+      if (position < text.length) fragment.append(document.createTextNode(text.slice(position)));
+      container.append(fragment);
+    }
+
+    function renderFindings(findings) {
+      const list = document.getElementById("findings");
+      list.replaceChildren();
+      const sorted = [...(findings || [])].sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
+      if (!sorted.length) {
+        list.append(element("li", "No configured warning pattern matched. This does not prove the content is safe.", "finding"));
+        return;
+      }
+      for (const finding of sorted) {
+        const card = element("li", undefined, "finding");
+        const heading = element("div", undefined, "finding-title");
+        heading.append(element("span", finding.title));
+        heading.append(element("span", finding.severity, `severity ${finding.severity}`));
+        card.append(heading);
+        card.append(element("p", finding.why));
+        card.append(element("blockquote", finding.evidence, "evidence"));
+        list.append(card);
+      }
+    }
+
+    function renderUrls(urls) {
+      const list = document.getElementById("urls");
+      list.replaceChildren();
+      if (!urls || !urls.length) {
+        list.append(element("li", "No URLs or domains detected.", "subtle"));
+        return;
+      }
+      for (const item of urls) {
+        const row = element("li");
+        row.append(element("code", item.url, "url-code"));
+        const flags = element("div", undefined, "chips");
+        if (item.flags && item.flags.length) {
+          for (const flag of item.flags) flags.append(element("span", flag.replaceAll("_", " "), "flag"));
+        } else {
+          flags.append(element("span", "No configured URL warning matched", "flag"));
+        }
+        row.append(flags);
+        list.append(row);
+      }
+    }
+
+    function render(report, originalText) {
+      latestReport = report;
+      results.classList.add("visible");
+      const score = Math.max(0, Math.min(100, Number(report.score) || 0));
+      const level = score < 18 ? "low" : score < 42 ? "medium" : "high";
+      const gauge = document.getElementById("gauge");
+      gauge.className = `gauge ${level}`;
+      gauge.style.setProperty("--score", String(score));
+      gauge.setAttribute("aria-label", `Risk score ${score} out of 100`);
+      document.getElementById("score").textContent = String(score);
+      document.getElementById("result-title").textContent = report.verdict || "Assessment";
+
+      const llmNote = report.llm
+        ? `Second opinion from ${report.llm.provider}. Rule findings determine the score.`
+        : report.llm_status === "unavailable"
+          ? "The optional model is unavailable; this result uses rules only."
+          : "Rule engine only; no model second opinion was requested.";
+      document.getElementById("llm-note").textContent = llmNote;
+      document.getElementById("tactics").replaceChildren();
+      const tactics = new Set([...(report.tactics || []), ...((report.llm && report.llm.extra_tactics) || [])]);
+      for (const tactic of tactics) {
+        document.getElementById("tactics").append(element("span", tactic, "chip"));
+      }
+      renderUrls(report.urls);
+      renderFindings(report.findings);
+      renderHighlights(originalText, report.highlights);
+      addItems(document.getElementById("do-list"), report.advice && report.advice.do);
+      addItems(document.getElementById("dont-list"), report.advice && report.advice.dont);
+      document.getElementById("llm-summary").textContent = report.llm
+        ? report.llm.plain_language_summary
+        : "Use the itemized rule findings above; model output is optional.";
+      addItems(document.getElementById("llm-reasons"), report.llm && report.llm.extra_reasons);
+      document.getElementById("safe-reply").textContent = report.llm && report.llm.safe_reply_suggestion
+        ? `Suggested safe reply: ${report.llm.safe_reply_suggestion}`
+        : "";
+      results.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function readResponse(response) {
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("The local API returned an unreadable response.");
+      }
+      if (!response.ok) {
+        const detail = payload && payload.error;
+        throw new Error(typeof detail === "string" ? detail : detail && detail.message ? detail.message : "The analysis could not be completed.");
+      }
+      return payload;
+    }
+
+    async function analyzeText() {
+      const text = message.value.trim();
+      errorMessage.textContent = "";
+      if (!text) {
+        errorMessage.textContent = "Paste the content you want to check.";
+        message.focus();
+        return;
+      }
+      const button = document.getElementById("analyze-button");
+      button.disabled = true;
+      const spinner = element("span", undefined, "spinner");
+      spinner.setAttribute("aria-hidden", "true");
+      button.replaceChildren(spinner, document.createTextNode("Analyzing locally…"));
+      try {
+        const response = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, source: source.value, lang: lang.value, use_llm: useLlm.checked })
+        });
+        render(await readResponse(response), text);
+      } catch (error) {
+        errorMessage.textContent = error instanceof Error ? error.message : "The analysis could not be completed.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Analyze";
+      }
+    }
+
+    async function analyzeImage() {
+      const file = document.getElementById("image-file").files[0];
+      errorMessage.textContent = "";
+      if (!file) {
+        errorMessage.textContent = "Choose a screenshot first.";
+        return;
+      }
+      const button = document.getElementById("image-button");
+      button.disabled = true;
+      button.textContent = "Reading screenshot locally…";
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("lang", lang.value);
+        formData.append("use_llm", String(useLlm.checked));
+        const report = await readResponse(await fetch("/analyze-image", { method: "POST", body: formData }));
+        const extracted = report.extracted_text || "";
+        render(report, extracted);
+      } catch (error) {
+        errorMessage.textContent = error instanceof Error ? error.message : "The screenshot could not be analyzed.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Analyze screenshot";
+      }
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      analyzeText();
+    });
+    message.addEventListener("input", () => {
+      document.getElementById("counter").textContent = `${message.value.length.toLocaleString()} / 15,000`;
+    });
+    document.getElementById("clear-button").addEventListener("click", () => {
+      form.reset();
+      document.getElementById("image-file").value = "";
+      document.getElementById("counter").textContent = "0 / 15,000";
+      errorMessage.textContent = "";
+      results.classList.remove("visible");
+      latestReport = null;
+      message.focus();
+    });
+    document.getElementById("image-button").addEventListener("click", analyzeImage);
+    document.getElementById("copy-report").addEventListener("click", async () => {
+      if (!latestReport) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(latestReport, null, 2));
+        errorMessage.textContent = "Report copied.";
+      } catch {
+        errorMessage.textContent = "Clipboard access is unavailable in this browser context.";
+      }
+    });
+    document.querySelectorAll("[data-sample]").forEach(button => {
+      button.addEventListener("click", () => {
+        const sample = samples[button.dataset.sample];
+        message.value = sample.text;
+        source.value = sample.source;
+        document.getElementById("counter").textContent = `${message.value.length} / 15,000`;
+        message.focus();
+      });
+    });
+    const themeButton = document.getElementById("theme-toggle");
+    const savedTheme = localStorage.getItem("scamshield-theme");
+    if (savedTheme === "dark") document.documentElement.dataset.theme = "dark";
+    themeButton.textContent = document.documentElement.dataset.theme === "dark" ? "Light mode" : "Dark mode";
+    themeButton.addEventListener("click", () => {
+      const dark = document.documentElement.dataset.theme !== "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      themeButton.textContent = dark ? "Light mode" : "Dark mode";
+      localStorage.setItem("scamshield-theme", dark ? "dark" : "light");
+    });
+  </script>
+</body>
+</html>

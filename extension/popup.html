@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ScamShield</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <h1>ScamShield</h1>
+      <label for="message">Message, link, or offer</label>
+      <textarea id="message" rows="5" maxlength="15000" placeholder="Paste content to check"></textarea>
+      <button id="analyze" type="button">Analyze locally</button>
+      <p class="privacy">Do not include OTPs, passwords, PINs, CVVs, or full identity details.</p>
+      <section id="result" aria-live="polite"></section>
+      <p class="disclaimer">A low score is not proof of safety. Links are analyzed as text and are not opened.</p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "ScamShield",
+  "version": "1.0.0",
+  "description": "Check selected messages and suspicious links with your local ScamShield API.",
+  "permissions": ["contextMenus", "storage"],
+  "host_permissions": ["http://127.0.0.1:8000/*", "http://localhost:8000/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "ScamShield",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "amazon": ["amazon.in", "amazon.com"],
+  "sbi": ["sbi.co.in"],
+  "hdfc": ["hdfcbank.com", "hdfc.com"],
+  "icici": ["icicibank.com"],
+  "rbi": ["rbi.org.in"],
+  "paytm": ["paytm.com"],
+  "phonepe": ["phonepe.com"],
+  "google": ["google.com", "google.co.in"],
+  "microsoft": ["microsoft.com", "live.com", "office.com"],
+  "apple": ["apple.com"],
+  "flipkart": ["flipkart.com"],
+  "indiapost": ["indiapost.gov.in"],
+  "dhl": ["dhl.com"],
+  "fedex": ["fedex.com"],
+  "ups": ["ups.com"],
+  "whatsapp": ["whatsapp.com"],
+  "instagram": ["instagram.com"],
+  "facebook": ["facebook.com"],
+  "netflix": ["netflix.com"]
+}

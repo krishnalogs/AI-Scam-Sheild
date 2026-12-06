@@ -1,0 +1,51 @@
+const input = document.getElementById("message");
+const button = document.getElementById("analyze");
+const result = document.getElementById("result");
+
+function showResult(report) {
+  result.replaceChildren();
+  const score = document.createElement("p");
+  score.className = "score";
+  score.textContent = `${report.verdict} — ${report.score}/99`;
+  result.append(score);
+  for (const finding of (report.findings || []).slice(0, 3)) {
+    const item = document.createElement("p");
+    item.className = "finding";
+    item.textContent = `${finding.title}: ${finding.why} Evidence: “${finding.evidence}”`;
+    result.append(item);
+  }
+  for (const advice of (report.advice?.do || []).slice(0, 2)) {
+    const item = document.createElement("p");
+    item.className = "finding";
+    item.textContent = `Do: ${advice}`;
+    result.append(item);
+  }
+}
+
+chrome.storage.local.get(["latestAnalysis", "latestAnalysisError"], (stored) => {
+  if (stored.latestAnalysis) showResult(stored.latestAnalysis);
+  else if (stored.latestAnalysisError) result.textContent = stored.latestAnalysisError;
+});
+
+button.addEventListener("click", async () => {
+  button.disabled = true;
+  button.textContent = "Analyzing…";
+  result.textContent = "";
+  try {
+    const response = await fetch("http://127.0.0.1:8000/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: input.value, source: "web", lang: "en", use_llm: true })
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error?.message || "The local API request failed.");
+    await chrome.storage.local.set({ latestAnalysis: payload, latestAnalysisError: "" });
+    showResult(payload);
+  } catch (error) {
+    await chrome.storage.local.set({ latestAnalysis: null, latestAnalysisError: error.message || "" });
+    result.textContent = error.message || "Could not reach the local ScamShield API.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Analyze locally";
+  }
+});

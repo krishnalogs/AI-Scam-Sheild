@@ -1,0 +1,169 @@
+{
+  "patterns": [
+    {
+      "id": "urgency",
+      "title": "Urgency or pressure",
+      "tactic": "Urgency",
+      "severity": "medium",
+      "weight": 14,
+      "regex": "\\b(?:immediately|urgent(?:ly)?|act now|within\\s+\\d+\\s*(?:minutes?|hours?|days?)|final notice|deadline|तुरंत|जल्दी|अभी|ಈಗಲೇ|ತಕ್ಷಣ)\\b",
+      "why": "Pressure to act quickly can stop people from verifying a request."
+    },
+    {
+      "id": "threat_fear",
+      "title": "Threat or fear",
+      "tactic": "Threats and fear",
+      "severity": "high",
+      "weight": 24,
+      "regex": "\\b(?:account(?:\\s+is)?\\s+(?:blocked|suspended|frozen)|legal action|arrest|police case|warrant|frozen account|digital arrest|डिजिटल गिरफ्तारी|ಡಿಜಿಟಲ್ ಬಂಧನ)\\b",
+      "why": "Threats of arrest, legal action, or account loss are often used to frighten people into immediate compliance."
+    },
+    {
+      "id": "credentials",
+      "title": "Sensitive information request",
+      "tactic": "Credential or payment data request",
+      "severity": "high",
+      "weight": 30,
+      "regex": "\\b(?:otp|one[- ]time password|pin|cvv|password|passcode|aadhaar|aadhar|pan number|debit card|credit card|verification code|enter your (?:credentials|details))\\b",
+      "ignore_regex": "\\b(?:never|not|don't|do not|will not|won't)\\b.{0,35}\\b(?:ask|share|send|provide|disclose|request)\\b|\\b(?:never|not|don't|do not|will not|won't)\\b.{0,25}\\b(?:otp|password|pin|cvv)\\b",
+      "why": "Legitimate organizations should not ask you to disclose passwords, OTPs, PINs, CVVs, or full identity details in a message."
+    },
+    {
+      "id": "kyc_bait",
+      "title": "KYC or account-update bait",
+      "tactic": "KYC bait",
+      "severity": "high",
+      "weight": 20,
+      "regex": "\\b(?:re-?kyc.{0,20}(?:update|verify|expire|block)|kyc.{0,24}(?:update|verify|expire|block|suspend)|update.{0,24}(?:kyc|account|details|pan|aadhaar)|account.{0,24}verification|verify.{0,24}(?:pan|aadhaar|kyc))\\b",
+      "why": "Scammers use KYC and account-update claims to solicit identity details or direct people to fake sign-in pages."
+    },
+    {
+      "id": "too_good",
+      "title": "Unusually attractive reward or offer",
+      "tactic": "Unrealistic reward",
+      "severity": "medium",
+      "weight": 16,
+      "regex": "\\b(?:lottery|prize|cashback|reward|you won|winner|work[- ]from[- ]home|earn.{0,18}(?:per day|daily|weekly)|high[- ]paying job|easy money|free gift)\\b",
+      "why": "Unexpected prizes, unusually high pay, or guaranteed rewards can be bait to collect money or personal information."
+    },
+    {
+      "id": "upfront_fee",
+      "title": "Upfront fee or deposit",
+      "tactic": "Upfront fee",
+      "severity": "high",
+      "weight": 22,
+      "regex": "\\b(?:registration fee|processing fee|redelivery fee|customs fee|refundable deposit|upfront fee|pay.{0,18}fee|fee.{0,18}release)\\b",
+      "why": "A demand for a fee before a prize, delivery, job, or refund is a common fraud pattern."
+    },
+    {
+      "id": "untraceable_payment",
+      "title": "Hard-to-reverse payment request",
+      "tactic": "Untraceable payment",
+      "severity": "high",
+      "weight": 26,
+      "regex": "\\b(?:gift cards?|cryptocurrency|bitcoin|wire transfer|upi collect|collect request|safe account|send.{0,18}(?:crypto|gift card)|bank transfer)\\b",
+      "why": "Gift cards, cryptocurrency, unusual transfer requests, and supposed 'safe accounts' can be difficult to reverse or dispute."
+    },
+    {
+      "id": "authority_impersonation",
+      "title": "Authority or brand impersonation language",
+      "tactic": "Authority impersonation",
+      "severity": "low",
+      "weight": 6,
+      "regex": "\\b(?:cbi|rbi|police|customs|india post|post office|courier|sbi|hdfc|icici|paytm|phonepe|bank security|tech support|income tax)\\b",
+      "why": "References to banks, authorities, couriers, or support teams can be used to impersonate a trusted organization; verify through its official channel."
+    },
+    {
+      "id": "secrecy_isolation",
+      "title": "Secrecy or isolation demand",
+      "tactic": "Secrecy and isolation",
+      "severity": "high",
+      "weight": 28,
+      "regex": "\\b(?:do not tell anyone|don't tell anyone|keep.{0,18}secret|stay on (?:the )?video call|do not disconnect|don't disconnect|digital arrest)\\b",
+      "why": "Demands for secrecy or staying isolated on a call can prevent you from getting help or independently checking a claim."
+    },
+    {
+      "id": "channel_switch",
+      "title": "Move to a private messaging channel",
+      "tactic": "Channel switching",
+      "severity": "low",
+      "weight": 9,
+      "regex": "\\b(?:move|continue|message|contact|chat).{0,30}(?:whatsapp|telegram|signal)\\b",
+      "why": "A request to move a conversation can reduce protections and make the interaction harder to report."
+    },
+    {
+      "id": "generic_greeting",
+      "title": "Generic greeting",
+      "tactic": "Generic greeting",
+      "severity": "low",
+      "weight": 4,
+      "regex": "\\b(?:dear customer|dear user|dear account holder|valued customer)\\b",
+      "why": "A generic greeting is a weak signal on its own, but can appear in bulk phishing messages."
+    },
+    {
+      "id": "click_download",
+      "title": "Pressure to click or install",
+      "tactic": "Link or download pressure",
+      "severity": "medium",
+      "weight": 15,
+      "regex": "\\b(?:click.{0,18}(?:link|here|below)|download.{0,20}(?:apk|attachment|app|file)|install.{0,20}(?:apk|app)|open the attachment|enable macros)\\b|\\.apk\\b",
+      "why": "Urgent link, attachment, or APK instructions can lead to credential theft or unwanted software."
+    },
+    {
+      "id": "all_caps",
+      "title": "All-caps shouting",
+      "tactic": "Shouting and visual pressure",
+      "severity": "low",
+      "weight": 7,
+      "case_sensitive": true,
+      "regex": "\\b[A-Z]{3,}(?:\\s+[A-Z]{2,})+\\b",
+      "why": "Repeated all-caps wording can be used to create alarm; this is a weak signal by itself."
+    }
+  ],
+  "combination_boosts": [
+    {
+      "id": "urgency_and_credentials",
+      "title": "Urgency combined with a sensitive-data request",
+      "tactic": "Combined urgency and credential pressure",
+      "severity": "high",
+      "weight": 20,
+      "requires": ["urgency", "credentials"],
+      "why": "Urgency paired with a request for sensitive information is more concerning than either signal alone."
+    },
+    {
+      "id": "urgency_and_link",
+      "title": "Urgency combined with a link",
+      "tactic": "Combined urgency and link pressure",
+      "severity": "high",
+      "weight": 14,
+      "requires": ["urgency", "url_present"],
+      "why": "Urgency paired with a link can pressure people to visit a page before checking where it leads."
+    },
+    {
+      "id": "authority_and_secrecy",
+      "title": "Authority claim combined with secrecy",
+      "tactic": "Authority and isolation",
+      "severity": "high",
+      "weight": 22,
+      "requires": ["authority_impersonation", "secrecy_isolation"],
+      "why": "An authority claim combined with secrecy or isolation can be a coercive social-engineering tactic."
+    }
+  ],
+  "url_checks": {
+    "shorteners": ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "ow.ly", "buff.ly", "cutt.ly", "rb.gy"],
+    "high_abuse_tlds": ["top", "xyz", "click", "icu", "zip", "tk", "gq", "work", "rest", "country"],
+    "credential_words": ["login", "verify", "kyc", "wallet", "claim", "password", "otp", "account"],
+    "weights": {
+      "raw_ip": 30,
+      "punycode": 30,
+      "shortener": 18,
+      "high_abuse_tld": 16,
+      "at_trick": 28,
+      "excessive_subdomains": 14,
+      "multiple_hyphens": 8,
+      "no_https": 8,
+      "brand_impersonation": 32,
+      "credential_words": 12
+    }
+  }
+}
