@@ -1,53 +1,76 @@
 # ScamShield
 
-ScamShield checks messages, links, job offers, call scripts, and screenshots for common scam warning signs. It shows a risk score and explains which parts of the message raised concern.
+ScamShield helps you review suspicious messages, links, job offers, call scripts, and screenshots. It points out warning signs and shows why they matter. It cannot prove that something is a scam or that it is safe.
 
-You can try the online app at [ai-scam-shield-one.vercel.app](https://ai-scam-shield-one.vercel.app), or run it on your own computer.
+You can use the [hosted app](https://ai-scam-shield-one.vercel.app) or run ScamShield on your own computer.
 
-ScamShield is a guide, not a guarantee. A low score does not prove that a message is safe.
+## What the app does
 
-## How a check works
+- Checks text and links for patterns commonly found in scams.
+- Reads text from screenshots in your browser.
+- Shows a score, the warning signs it found, the matching text, and suggested next steps.
+- Can add an optional AI explanation. The AI explanation does not change the score.
 
-For text, ScamShield checks the words and any links against local rules. It does not open links. An optional AI model can give a second opinion.
+ScamShield checks links as text. It never opens them or visits the websites.
 
-For screenshots, the web page reads text in your browser and puts it in the message box. You can correct it before checking. Choosing an image does not create a report; click **Analyze** when the text is ready. **Analyze screenshot** reads and checks the image in one step.
+## How to use it
 
-The score bands are:
+1. Paste a message, link, email, offer, or call script into the message box.
+2. To check a screenshot, upload an image or choose one of the sample images. The recognized text appears in the message box. Read it and correct any OCR mistakes.
+3. Choose where the message came from and its language, then click **Analyze**. **Analyze screenshot** reads and checks the selected image in one step.
+4. Review the score and the evidence. Verify important claims using an official phone number or website.
 
-| Score | Meaning |
+The app accepts PNG, JPEG, and WEBP images up to 5 MB. A screenshot does not produce a report just by being selected. You must click an Analyze button.
+
+## How the risk score is calculated
+
+The score is based on warning signs, not on a guess that a message is a certain percent likely to be a scam.
+
+1. Each matching message rule adds its configured weight once. Rules look for things such as urgency, threats, requests for passwords or OTPs, KYC claims, fees, and secrecy.
+2. Suspicious URL features add more weight. Examples include shortened links, numeric IP addresses, lookalike domains, many nested subdomains, and links without HTTPS.
+3. Some combinations add a bonus. For example, urgency together with a link is treated as more concerning than either sign alone.
+4. Optional reputation checks can add findings when enabled. They are off by default.
+
+The total weight is converted to a score from 0 to 99. The conversion makes the score rise as warning signs add up, while keeping it within that range. In code, the conversion is `min(99, round(100 * (1 - exp(-weight / 55))))`. The score is not a probability, and it is not proof of fraud.
+
+| Score | App result |
 | --- | --- |
 | 0-17 | Low risk |
 | 18-41 | Be cautious |
 | 42-69 | Likely scam |
 | 70-99 | Almost certainly a scam |
 
-ScamShield does not open links or visit websites.
+A low score does not prove that a message is safe. A legitimate message can contain warning words, and a new scam may not match any known rule.
+
+## Technologies
+
+- **Web page:** HTML, CSS, and JavaScript.
+- **API and rule engine:** Python 3.11+, FastAPI, and Pydantic.
+- **Scam rules:** JSON files in `data/`; the engine applies them to text and URLs.
+- **Screenshot OCR in the web page:** Tesseract.js runs in the browser. The browser downloads the OCR code and language data from public CDNs the first time you use it.
+- **Direct image API routes:** Pillow and `pytesseract`, which calls the separate Tesseract program on the server.
+- **Optional AI:** Ollama, Gemini, or Claude.
+- **Other parts:** a Chrome/Edge extension, a Telegram bot, Docker, and Vercel deployment.
+
+## Prerequisites
+
+To run the web app locally, you need:
+
+- Windows, macOS, or Linux.
+- Python 3.11 or newer and `uv`.
+- A modern browser. Screenshot OCR needs an internet connection the first time so it can download the OCR code and language data.
+
+You do not need an API key or an AI model for rule-based checks. Ollama, cloud AI keys, reputation-service keys, Docker, and a Telegram bot token are optional. The Docker image includes Tesseract for the direct image API routes.
 
 ## Project folders
 
-- `frontend/` contains the web page shown in the browser.
-- `backend/` contains the API, scam rules, OCR, LLM, and reputation checks.
-- `api/` contains the entry point used when deploying to Vercel.
-- `extension/` contains the Chrome and Edge browser extension.
+- `frontend/` contains the web page.
+- `backend/` contains the API, rules engine, OCR, AI, and reputation checks.
+- `api/` contains the Vercel entry point.
+- `data/` contains the rule and trusted-brand data.
+- `extension/` contains the Chrome and Edge extension.
 - `bot/` contains the Telegram bot.
-- `tests/` contains automated tests and test files.
-- `tests/test_samples/` contains text examples and sample screenshots.
-- `data/` contains data used by the application.
-
-## What you need
-
-For the normal web app:
-
-- Python 3.11 or newer
-- `uv`
-
-Optional tools:
-
-- Ollama for a local AI explanation
-- A Telegram bot token for the Telegram bot
-- Claude, Google Safe Browsing, or VirusTotal API keys for those optional features
-
-The normal rule check does not require any API key.
+- `tests/` contains automated tests and sample messages and screenshots.
 
 ## Run locally on Windows
 
@@ -153,23 +176,9 @@ curl.exe -X POST http://127.0.0.1:8000/analyze `
 The response includes the score, verdict, findings, highlighted ranges, URL
 flags, and advice.
 
-### API keys and optional settings
+### Optional services
 
-| Setting | Needed for | Required? |
-| --- | --- | --- |
-| `LLM_PROVIDER=none` | Local rule checks without AI | No API key |
-| `LLM_PROVIDER=ollama` | Local AI explanation | Ollama running locally; no API key |
-| `GEMINI_API_KEY` | Gemini explanations through Google AI Studio | Google AI Studio API key |
-| `ANTHROPIC_API_KEY` | Claude explanations | Anthropic API key |
-| `TELEGRAM_BOT_TOKEN` | Telegram bot | Telegram bot token |
-| `GOOGLE_SAFE_BROWSING_API_KEY` | Google URL reputation checks | Google API key |
-| `VIRUSTOTAL_API_KEY` | VirusTotal URL reputation checks | VirusTotal API key |
-| `ENABLE_REPUTATION=true` | Turns reputation checks on | No key by itself; providers still need keys |
-| `ENABLE_RDAP_AGE=true` | Checks whether a domain is recently registered | No API key |
-
-Reputation checks are off by default. A key is not needed for the normal rule
-checker. Do not put real secrets or production credentials into `.env.example`;
-keep real values only in `.env`, and never share the file publicly.
+Rule checks need no API keys. Reputation checks are off by default; enabling them can send detected URLs to the selected reputation providers. Keep real API keys in `.env` or your hosting provider's environment settings. Do not put real keys in `.env.example` or commit them to Git.
 
 ### Optional: load the browser extension
 
@@ -182,48 +191,11 @@ The extension uses the hosted API, so no local server is required. You can paste
 text in the popup or right-click selected text or a link and choose
 **Check with ScamShield**.
 
-### Optional: start the Telegram bot
+### Optional: Telegram bot
 
-See [bot/README.md](bot/README.md) for BotFather setup, token configuration, Ollama options, testing, and troubleshooting.
+The Telegram bot runs separately and accepts text messages, not images. See [bot/README.md](bot/README.md) for setup and testing. Do not send sensitive information to a bot.
 
-The root `.env` file may contain safe Telegram placeholders:
-
-```dotenv
-TELEGRAM_BOT_TOKEN=your_token_here
-TELEGRAM_USE_LLM=false
-```
-
-These placeholders do not affect the web app or API. Replace `your_token_here` with a real BotFather token only when you are ready to use the Telegram bot.
-
-If needed, add or update a bot token in `.env`:
-
-```dotenv
-TELEGRAM_BOT_TOKEN=your_token_here
-TELEGRAM_USE_LLM=false
-```
-
-Start the bot:
-
-```powershell
-uv run python -m bot.telegram_bot
-```
-
-Keep the terminal running while using the bot. Telegram processes the messages
-sent to the bot, so do not send passwords, OTPs, PINs, or identity numbers.
-
-If you want Ollama explanations through Telegram, set
-`TELEGRAM_USE_LLM=true`, keep Ollama running, and use `LLM_PROVIDER=ollama`.
-
-On the web page, paste your own message or URL, choose where it came from and
-select **Analyze**. The category buttons are prompts only. They highlight a type
-of issue and leave the text box empty for you to describe.
-
-To check a screenshot, choose a test image or upload a PNG, JPEG, or WEBP file. ScamShield reads the text into the message box. Check or correct it, then select **Analyze**. You can instead select **Analyze screenshot** to get a report directly. OCR can mistake small or blurry text, so check the extracted text before relying on the result.
-
-If Ollama is not running, the rule check still works. To turn off model calls
-entirely, set `LLM_PROVIDER=none` in `.env`. The API listens only on your own
-machine by default; do not expose it publicly without adding appropriate
-security controls.
+For a local rules-only setup, set `LLM_PROVIDER=none` in `.env`. The local API listens on your computer by default. Do not expose it publicly without adding appropriate security controls.
 
 ## Deploy with Vercel
 
@@ -365,8 +337,11 @@ These examples are made for testing. They are not enough to prove that the app w
 
 In India, report financial cyber fraud to **1930** or [cybercrime.gov.in](https://cybercrime.gov.in/). You can report SMS spam to **1909** where the service is available.
 
-## Privacy warning
+## Privacy and limits
 
-The hosted API is public and does not require authentication. Do not enter real OTPs, passwords, PINs, CVVs, bank details, payment information, or identity numbers.
-
-Gemini and Claude send the submitted text to their providers. Rules-only mode and Ollama keep the normal text check on your own computer. Ollama still requires the app and model to be running locally.
+- Screenshot OCR runs in your browser. The image is not sent to the API; the extracted text is sent when you click **Analyze**. The browser downloads the OCR code and language data from public CDNs.
+- When you use the hosted app, the text is sent to the hosted ScamShield API, even in rules-only mode. Rules-only means no AI model is used; it does not mean the hosted check runs on your computer.
+- When you run ScamShield locally with `LLM_PROVIDER=none`, text is checked on your computer. Ollama also runs locally when configured and running.
+- Gemini and Claude send the submitted text and findings to their providers. Optional reputation checks send detected URLs to the selected services.
+- The hosted API is public and does not require authentication. Do not enter real OTPs, passwords, PINs, CVVs, bank details, payment information, or identity numbers.
+- Scam messages change over time. Rules can miss a scam or flag a legitimate message. Treat the result as a reason to verify, not a final decision.

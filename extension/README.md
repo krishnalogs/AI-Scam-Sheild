@@ -28,12 +28,12 @@ Automatic scanning is turned off by default.
 
 In the popup, enable **Automatic page-link scanning** if you want the content script to examine suspicious-looking links on pages you visit.
 
-When enabled, the extension:
+When enabled, automatic scanning:
 
-- It checks candidate links on HTTP and HTTPS pages.
-- It stops after 12 candidate links on one page.
-- It marks a link as suspicious only when the ScamShield result is risky enough.
-- The setting can be turned off again from the popup.
+- checks candidate links on HTTP and HTTPS pages;
+- stops after 12 candidate links on one page;
+- marks a link only when the ScamShield result is risky enough; and
+- can be turned off from the popup.
 
 ## Privacy
 
