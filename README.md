@@ -10,7 +10,7 @@ ScamShield is a guide, not a guarantee. A low score does not prove that a messag
 
 For text, ScamShield checks the words and any links against local rules. It does not open links. An optional AI model can give a second opinion.
 
-For screenshots, Tesseract reads the text and places it in the message box. You can correct the text before checking it. Choosing an image only reads its text; ScamShield shows a result after you select **Analyze**. **Analyze screenshot** is a shortcut that reads and checks the image after you select it.
+For screenshots, the web page reads text in your browser and puts it in the message box. You can correct it before checking. Choosing an image does not create a report; click **Analyze** when the text is ready. **Analyze screenshot** reads and checks the image in one step.
 
 The score bands are:
 
@@ -41,8 +41,6 @@ For the normal web app:
 - Python 3.11 or newer
 - `uv`
 
-For screenshot checks, install Tesseract on the computer or server running the API. The Python package `pytesseract` does not install the Tesseract program itself.
-
 Optional tools:
 
 - Ollama for a local AI explanation
@@ -65,21 +63,11 @@ Copy-Item .env.example .env
 `uv sync` installs the dependencies. `Copy-Item` creates a local settings file.
 You do not need an API key for rules-only checking.
 
-### Install Tesseract for screenshot checks
+### Screenshot OCR
 
-Open PowerShell as Administrator and run:
+The web page uses Tesseract.js in your browser. You do not need to install the Tesseract program to use screenshot checks in the web page. The first time you choose a screenshot, the browser downloads the OCR code and language data from public CDNs. The image stays in your browser; only its extracted text is sent to the ScamShield API when you click **Analyze**.
 
-```powershell
-winget install --id UB-Mannheim.TesseractOCR --exact
-```
-
-Close and reopen PowerShell, then check the installation:
-
-```powershell
-tesseract --version
-```
-
-Restart the ScamShield server after installing Tesseract. If you use Hindi or Kannada screenshots, make sure the matching language data is selected in the Tesseract installer. The Docker image already includes Tesseract and English, Hindi, and Kannada data.
+The direct `/extract-image` and `/analyze-image` API routes still use the Tesseract program on the server. They need Tesseract and the selected language data installed wherever the API runs. The Docker image includes these components.
 
 ### 2. Choose a model mode
 
@@ -260,9 +248,10 @@ Ollama does not run in the Vercel serverless function unless it is provided by
 a reachable external service. Gemini requires `GEMINI_API_KEY` and sends text to
 Google AI Studio. Claude requires `ANTHROPIC_API_KEY` and sends text to Anthropic.
 
-Screenshot OCR also needs the Tesseract program and language data on the server.
-Installing Python packages alone is not enough. Check that your hosting runtime
-provides Tesseract before relying on screenshot checks there.
+The web page performs screenshot OCR in the browser, so it does not need a
+Tesseract program installed on Vercel. The browser needs internet access to
+download the OCR code and language data. Direct calls to `/extract-image` or
+`/analyze-image` still need Tesseract installed on the server.
 
 The Telegram bot must run separately. It is not started by Vercel.
 
@@ -311,7 +300,7 @@ Do not enter OTPs, passwords, PINs, CVVs, payment details, or identity numbers.
 
 ## Screenshot checks
 
-The app accepts PNG, JPEG, and WEBP images up to 5 MB. Tesseract reads the text on the machine running the API. With the local setup, that is your computer. With a hosted app, the image is sent to that host for processing.
+The app accepts PNG, JPEG, and WEBP images up to 5 MB. The web page reads the image in your browser; it does not send the image to the API. When you select **Analyze**, the extracted text is sent to the API for checking. The OCR engine and language data are downloaded from public CDNs the first time you use the feature.
 
 For quick tests, use the built-in screenshot selector. The files are stored in [tests/test_samples](tests/test_samples):
 
@@ -321,13 +310,16 @@ For quick tests, use the built-in screenshot selector. The files are stored in [
 - `parcel_free.jpg`
 - `fake job.jpg`
 
-You can also choose an image from your computer. The extracted text appears in the message box, where you can edit it. Selecting or replacing an image does not create a report; select **Analyze** when you are ready.
+You can also choose an image from your computer. The extracted text appears in the message box, where you can edit it. Selecting or replacing an image does not create a report; click **Analyze** when you are ready.
 
 ## API
 
 The API provides `/analyze` for text, `/extract-image` to read screenshot text
 without checking it, `/analyze-image` to read and check a screenshot in one
-request, and `/health` to check that the server is running. For example, from PowerShell:
+request, and `/health` to check that the server is running. The two image API
+routes run Tesseract on the server and require it to be installed there. The web
+page instead uses browser OCR and sends only the extracted text to `/analyze`.
+For example, from PowerShell:
 
 ```powershell
 curl.exe -X POST http://127.0.0.1:8000/analyze `

@@ -234,7 +234,7 @@
           <span id="counter" class="counter">0 / 15,000</span>
         </div>
         <textarea id="message" maxlength="15000" autocomplete="off" spellcheck="false" placeholder="Paste suspicious content here. Never include a real OTP, password, CVV, or full card number."></textarea>
-        <p class="privacy">Privacy: analysis runs on your device with local rules and Ollama by default. Submissions are not stored. Links are analyzed as text and never opened.</p>
+        <p class="privacy">Privacy: screenshot OCR runs in your browser, the image is not uploaded. When you select Analyze, the extracted text is sent to the ScamShield API. Links are checked as text and never opened.</p>
         <div class="controls">
           <button id="analyze-button" class="primary-button" type="submit">Analyze</button>
           <button id="clear-button" class="secondary-button" type="button">Clear</button>
@@ -253,7 +253,7 @@
             <option value="parcel_free.jpg">Parcel fee</option>
             <option value="fake job.jpg">Fake job</option>
           </select>
-          <p class="hint">PNG, JPEG, or WEBP; up to 5 MB. OCR runs locally.</p>
+          <p class="hint">PNG, JPEG, or WEBP; up to 5 MB. The image stays in this browser.</p>
           <p id="image-status" class="hint" role="status" aria-live="polite"></p>
         </div>
         <div style="display:flex;align-items:end">
@@ -353,6 +353,15 @@
     let latestReport = null;
     let imageSelectionVersion = 0;
     let imageExtractionController = null;
+    let imageExtractionPromise = Promise.resolve();
+    let imageExtractionPending = false;
+    let imageOcrQueue = Promise.resolve();
+    let browserOcrWorker = null;
+    let browserOcrWorkerLanguage = null;
+    let activeOcrSelectionVersion = 0;
+    let tesseractScriptPromise = null;
+    const TESSERACT_VERSION = "6.0.1";
+    const TESSERACT_LANGUAGES = { en: "eng", hi: "hin", kn: "kan", hinglish: "eng" };
 
     function element(tag, value, className) {
       const node = document.createElement(tag);
@@ -496,6 +505,51 @@
       return payload;
     }
 
+    function loadBrowserOcr() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (!tesseractScriptPromise) {
+        tesseractScriptPromise = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = `https://cdn.jsdelivr.net/npm/tesseract.js@${TESSERACT_VERSION}/dist/tesseract.min.js`;
+          script.crossOrigin = "anonymous";
+          script.onload = () => {
+            if (window.Tesseract) resolve(window.Tesseract);
+            else reject(new Error("The screenshot text reader could not be started."));
+          };
+          script.onerror = () => {
+            tesseractScriptPromise = null;
+            reject(new Error("Could not load the screenshot text reader. Check your internet connection and try again."));
+          };
+          document.head.append(script);
+        });
+      }
+      return tesseractScriptPromise;
+    }
+
+    async function getBrowserOcrWorker(language) {
+      if (browserOcrWorker && browserOcrWorkerLanguage === language) return browserOcrWorker;
+      if (browserOcrWorker) {
+        await browserOcrWorker.terminate();
+        browserOcrWorker = null;
+        browserOcrWorkerLanguage = null;
+      }
+
+      const tesseract = await loadBrowserOcr();
+      browserOcrWorker = await tesseract.createWorker(language, 1, {
+        workerPath: `https://cdn.jsdelivr.net/npm/tesseract.js@${TESSERACT_VERSION}/dist/worker.min.js`,
+        corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0",
+        langPath: "https://tessdata.projectnaptha.com/4.0.0",
+        logger: progress => {
+          if (activeOcrSelectionVersion !== imageSelectionVersion) return;
+          const label = progress.status === "recognizing text" ? "Reading screenshot text" : "Preparing screenshot reader";
+          const percent = Number.isFinite(progress.progress) ? ` ${Math.round(progress.progress * 100)}%` : "";
+          imageStatus.textContent = `${label}${percent}…`;
+        }
+      });
+      browserOcrWorkerLanguage = language;
+      return browserOcrWorker;
+    }
+
     async function getSelectedImage(signal) {
       let file = imageFileInput.files[0];
       if (!file && sampleImageInput.value) {
@@ -510,6 +564,7 @@
     async function extractSelectedImage() {
       imageSelectionVersion += 1;
       const version = imageSelectionVersion;
+      imageExtractionPending = true;
       imageExtractionController?.abort();
       imageExtractionController = null;
       const file = imageFileInput.files[0];
@@ -519,6 +574,7 @@
 
       if (!file && !sample) {
         imageStatus.textContent = "";
+        imageExtractionPending = false;
         return;
       }
 
@@ -530,41 +586,72 @@
       try {
         const selectedFile = await getSelectedImage(controller.signal);
         if (version !== imageSelectionVersion || !selectedFile) return;
-        const formData = new FormData();
-        formData.append("file", selectedFile);
-        formData.append("lang", lang.value);
-        const response = await fetch("/extract-image", {
-          method: "POST",
-          body: formData,
-          signal: controller.signal
+        if (!new Set(["image/png", "image/jpeg", "image/webp"]).has(selectedFile.type)) {
+          throw new Error("Choose a PNG, JPEG, or WEBP screenshot.");
+        }
+        if (selectedFile.size > 5 * 1024 * 1024) {
+          throw new Error("Image exceeds the 5 MB limit.");
+        }
+        const bitmap = await createImageBitmap(selectedFile);
+        const pixelCount = bitmap.width * bitmap.height;
+        bitmap.close();
+        if (pixelCount > 20_000_000) {
+          throw new Error("Image dimensions exceed the local processing limit.");
+        }
+        const language = TESSERACT_LANGUAGES[lang.value] || "eng";
+        const task = imageOcrQueue.then(async () => {
+          if (version !== imageSelectionVersion) return "";
+          activeOcrSelectionVersion = version;
+          const worker = await getBrowserOcrWorker(language);
+          if (version !== imageSelectionVersion) return "";
+          const result = await worker.recognize(selectedFile);
+          return result.data.text || "";
         });
-        const payload = await readResponse(response);
+        imageOcrQueue = task.then(() => undefined, () => undefined);
+        const extracted = await task;
         if (version !== imageSelectionVersion) return;
-        setMessageText(payload.extracted_text || "");
+        if (!extracted.trim()) throw new Error("No readable text was found in the screenshot.");
+        if (extracted.length > 15_000) throw new Error("Extracted text exceeds the 15,000 character limit.");
+        setMessageText(extracted.trim());
         imageStatus.textContent = "Text extracted.";
       } catch (error) {
         if (version !== imageSelectionVersion || (error instanceof DOMException && error.name === "AbortError")) return;
         imageStatus.textContent = "";
         errorMessage.textContent = error instanceof Error ? error.message : "The screenshot text could not be read.";
       } finally {
-        if (version === imageSelectionVersion) imageExtractionController = null;
+        if (version === imageSelectionVersion) {
+          imageExtractionController = null;
+          imageExtractionPending = false;
+        }
       }
     }
 
     async function analyzeText() {
-      const text = message.value.trim();
+      const button = document.getElementById("analyze-button");
+      if (button.disabled) return;
       errorMessage.textContent = "";
+      let text = message.value.trim();
       if (!text) {
-        const hasScreenshot = document.getElementById("image-file").files.length > 0
-          || Boolean(document.getElementById("sample-image").value);
+        const hasScreenshot = imageFileInput.files.length > 0 || Boolean(sampleImageInput.value);
         if (hasScreenshot) {
-          return analyzeImage();
+          button.disabled = true;
+          button.textContent = "Waiting for screenshot text…";
+          if (!imageExtractionPending) imageExtractionPromise = extractSelectedImage();
+          try {
+            await imageExtractionPromise;
+          } finally {
+            button.disabled = false;
+            button.textContent = "Analyze";
+          }
+          text = message.value.trim();
         }
+      }
+      if (!text) {
+        if (imageFileInput.files.length || sampleImageInput.value) return;
         errorMessage.textContent = "Paste the content you want to check or choose a screenshot.";
         message.focus();
         return;
       }
-      const button = document.getElementById("analyze-button");
       button.disabled = true;
       const spinner = element("span", undefined, "spinner");
       spinner.setAttribute("aria-hidden", "true");
@@ -585,40 +672,12 @@
     }
 
     async function analyzeImage() {
-      const version = imageSelectionVersion;
-      imageExtractionController?.abort();
-      imageExtractionController = null;
       errorMessage.textContent = "";
-      let file;
-      try {
-        file = await getSelectedImage();
-      } catch (error) {
-        errorMessage.textContent = error instanceof Error ? error.message : "The test screenshot could not be loaded.";
-        return;
-      }
-      if (!file) {
+      if (!imageFileInput.files.length && !sampleImageInput.value) {
         errorMessage.textContent = "Choose a screenshot first.";
         return;
       }
-      const button = document.getElementById("image-button");
-      button.disabled = true;
-      button.textContent = "Reading screenshot locally…";
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("lang", lang.value);
-        formData.append("use_llm", String(useLlm.checked));
-        const report = await readResponse(await fetch("/analyze-image", { method: "POST", body: formData }));
-        if (version !== imageSelectionVersion) return;
-        const extracted = report.extracted_text || "";
-        setMessageText(extracted);
-        render(report, extracted);
-      } catch (error) {
-        errorMessage.textContent = error instanceof Error ? error.message : "The screenshot could not be analyzed.";
-      } finally {
-        button.disabled = false;
-        button.textContent = "Analyze screenshot";
-      }
+      await analyzeText();
     }
 
     form.addEventListener("submit", event => {
@@ -638,6 +697,8 @@
       document.querySelectorAll("[data-sample]").forEach(button => button.setAttribute("aria-pressed", "false"));
       imageFileInput.value = "";
       sampleImageInput.value = "";
+      imageExtractionPromise = Promise.resolve();
+      imageExtractionPending = false;
       document.getElementById("counter").textContent = "0 / 15,000";
       imageStatus.textContent = "";
       errorMessage.textContent = "";
@@ -647,14 +708,16 @@
     document.getElementById("image-button").addEventListener("click", analyzeImage);
     imageFileInput.addEventListener("change", () => {
       sampleImageInput.value = "";
-      extractSelectedImage();
+      imageExtractionPromise = extractSelectedImage();
     });
     sampleImageInput.addEventListener("change", () => {
       imageFileInput.value = "";
-      extractSelectedImage();
+      imageExtractionPromise = extractSelectedImage();
     });
     lang.addEventListener("change", () => {
-      if (imageFileInput.files.length || sampleImageInput.value) extractSelectedImage();
+      if (imageFileInput.files.length || sampleImageInput.value) {
+        imageExtractionPromise = extractSelectedImage();
+      }
     });
     document.getElementById("copy-report").addEventListener("click", async () => {
       if (!latestReport) return;

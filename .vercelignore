@@ -4,7 +4,8 @@
 .pytest_cache/
 .venv/
 .vscode/
-tests/
+tests/*.py
+tests/test_samples/examples.json
 bot/
 extension/
 README.md
