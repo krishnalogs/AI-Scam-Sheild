@@ -44,14 +44,14 @@ button.addEventListener("click", async () => {
       body: JSON.stringify({ text: input.value, source: "web", lang: "en", use_llm: true })
     });
     const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error?.message || "The local API request failed.");
+    if (!response.ok) throw new Error(payload.error?.message || "The hosted API request failed.");
     await chrome.storage.local.set({ latestAnalysis: payload, latestAnalysisError: "" });
     showResult(payload);
   } catch (error) {
     await chrome.storage.local.set({ latestAnalysis: null, latestAnalysisError: error.message || "" });
-    result.textContent = error.message || "Could not reach the local ScamShield API.";
+    result.textContent = error.message || "Could not reach the ScamShield API.";
   } finally {
     button.disabled = false;
-    button.textContent = "Analyze locally";
+    button.textContent = "Analyze on ScamShield";
   }
 });

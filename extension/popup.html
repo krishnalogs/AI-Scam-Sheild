@@ -11,12 +11,12 @@
       <h1>ScamShield</h1>
       <label for="message">Message, link, or offer</label>
       <textarea id="message" rows="5" maxlength="15000" placeholder="Paste content to check"></textarea>
-      <button id="analyze" type="button">Analyze locally</button>
+      <button id="analyze" type="button">Analyze on ScamShield</button>
       <label class="toggle" for="remote-page-scanning">
         <input id="remote-page-scanning" type="checkbox">
         Enable automatic page-link scanning
       </label>
-      <p class="privacy">Automatic scanning sends suspected links to ScamShield. It is off by default. Do not include OTPs, passwords, PINs, CVVs, or full identity details.</p>
+      <p class="privacy">Manual analysis and enabled automatic scanning send entered text or suspected links to the hosted ScamShield API. Automatic scanning is off by default. Do not include OTPs, passwords, PINs, CVVs, or full identity details.</p>
       <section id="result" aria-live="polite"></section>
       <p class="disclaimer">A low score is not proof of safety. Links are analyzed as text and are not opened.</p>
     </main>
