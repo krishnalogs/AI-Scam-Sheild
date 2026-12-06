@@ -18,8 +18,8 @@ When someone submits text:
 The score bands are:
 
 | Score | Meaning |
-| --- | --- |
-| 0-17 | Low risk |
+| ---   | --- |
+| 0-17  | Low risk |
 | 18-41 | Be cautious |
 | 42-69 | Likely scam |
 | 70-99 | Almost certainly a scam |
