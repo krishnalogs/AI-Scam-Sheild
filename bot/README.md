@@ -1,8 +1,6 @@
 # ScamShield Telegram Bot
 
-This guide explains how to create and run the ScamShield Telegram bot on Windows.
-
-The bot reads text messages and checks them with ScamShield's local rule engine. It cannot currently read images or files.
+The ScamShield Telegram bot checks text messages and replies with a risk score, warning signs, and safer next steps. It does not read images or files.
 
 ## What you need
 
@@ -13,19 +11,19 @@ Before starting, install:
 - A Telegram account
 - Internet access
 
-The project packages must also be installed. From the project root:
+Install the project packages from the project root:
 
 ```powershell
 uv sync
 ```
 
-These features are optional:
+These are optional:
 
 - Ollama can provide a local AI explanation.
 - Gemini or Claude can provide a cloud AI explanation.
 - The Telegram bot does not need a separate API server.
 
-The normal scam-rule check does not need an API key or Ollama.
+The rule check works without an API key or Ollama.
 
 ## 1. Create a bot with BotFather
 
@@ -190,6 +188,6 @@ Check that:
 
 Telegram processes messages sent to Telegram bots. Do not send private or sensitive information to a test bot.
 
-The bot accepts text only. It currently does not support image OCR.
+The bot accepts text only. To check a screenshot, use the web app instead.
 
 The result is a warning signal, not a final judgment. Scam attempts change over time, and legitimate messages can also contain warning words.

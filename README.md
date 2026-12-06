@@ -1,25 +1,22 @@
 # ScamShield
 
-ScamShield is a small web app that helps people check suspicious messages, emails, links, calls, offers, and screenshots. It looks for warning signs such as urgency, requests for money or OTPs, secret instructions, and fake-looking domains.
+ScamShield checks messages, links, job offers, call scripts, and screenshots for common scam warning signs. It shows a risk score and explains which parts of the message raised concern.
 
 You can try the online app at [ai-scam-shield-one.vercel.app](https://ai-scam-shield-one.vercel.app), or run it on your own computer.
 
-ScamShield gives a second opinion. It cannot prove that a message or website is safe or malicious. A low score is not a guarantee of safety.
+ScamShield is a guide, not a guarantee. A low score does not prove that a message is safe.
 
-## How the app works
+## How a check works
 
-When someone submits text:
+For text, ScamShield checks the words and any links against local rules. It does not open links. An optional AI model can give a second opinion.
 
-1. The web page sends the text to the FastAPI backend.
-2. The engine checks for known scam patterns and suspicious links.
-3. The app combines the matches into a score from 0 to 99.
-4. The user gets a result, reasons, evidence, and suggested next steps.
+For screenshots, Tesseract reads the text and places it in the message box. You can correct the text before checking it. Choosing an image only reads its text; ScamShield shows a result after you select **Analyze**. **Analyze screenshot** is a shortcut that reads and checks the image after you select it.
 
 The score bands are:
 
 | Score | Meaning |
-| ---   | --- |
-| 0-17  | Low risk |
+| --- | --- |
+| 0-17 | Low risk |
 | 18-41 | Be cautious |
 | 42-69 | Likely scam |
 | 70-99 | Almost certainly a scam |
@@ -44,10 +41,11 @@ For the normal web app:
 - Python 3.11 or newer
 - `uv`
 
+For screenshot checks, install Tesseract on the computer or server running the API. The Python package `pytesseract` does not install the Tesseract program itself.
+
 Optional tools:
 
 - Ollama for a local AI explanation
-- Tesseract for screenshot text
 - A Telegram bot token for the Telegram bot
 - Claude, Google Safe Browsing, or VirusTotal API keys for those optional features
 
@@ -66,6 +64,22 @@ Copy-Item .env.example .env
 
 `uv sync` installs the dependencies. `Copy-Item` creates a local settings file.
 You do not need an API key for rules-only checking.
+
+### Install Tesseract for screenshot checks
+
+Open PowerShell as Administrator and run:
+
+```powershell
+winget install --id UB-Mannheim.TesseractOCR --exact
+```
+
+Close and reopen PowerShell, then check the installation:
+
+```powershell
+tesseract --version
+```
+
+Restart the ScamShield server after installing Tesseract. If you use Hindi or Kannada screenshots, make sure the matching language data is selected in the Tesseract installer. The Docker image already includes Tesseract and English, Hindi, and Kannada data.
 
 ### 2. Choose a model mode
 
@@ -216,8 +230,7 @@ On the web page, paste your own message or URL, choose where it came from and
 select **Analyze**. The category buttons are prompts only. They highlight a type
 of issue and leave the text box empty for you to describe.
 
-To check a screenshot, select one of the test screenshots or upload a PNG, JPEG,
-or WEBP file, then select **Analyze screenshot**.
+To check a screenshot, choose a test image or upload a PNG, JPEG, or WEBP file. ScamShield reads the text into the message box. Check or correct it, then select **Analyze**. You can instead select **Analyze screenshot** to get a report directly. OCR can mistake small or blurry text, so check the extracted text before relying on the result.
 
 If Ollama is not running, the rule check still works. To turn off model calls
 entirely, set `LLM_PROVIDER=none` in `.env`. The API listens only on your own
@@ -226,8 +239,8 @@ security controls.
 
 ## Deploy with Vercel
 
-The project uses `app.py` as the FastAPI entry point. It also keeps dependencies
-in `pyproject.toml` and `uv.lock`.
+The project uses `app.py` as the FastAPI entry point. Dependencies are listed in
+`pyproject.toml` and locked in `uv.lock`.
 
 1. Push the project to GitHub.
 2. Import the repository in Vercel.
@@ -246,6 +259,10 @@ ENABLE_RDAP_AGE=false
 Ollama does not run in the Vercel serverless function unless it is provided by
 a reachable external service. Gemini requires `GEMINI_API_KEY` and sends text to
 Google AI Studio. Claude requires `ANTHROPIC_API_KEY` and sends text to Anthropic.
+
+Screenshot OCR also needs the Tesseract program and language data on the server.
+Installing Python packages alone is not enough. Check that your hosting runtime
+provides Tesseract before relying on screenshot checks there.
 
 The Telegram bot must run separately. It is not started by Vercel.
 
@@ -292,9 +309,9 @@ Browsing and VirusTotal need API keys. RDAP domain-age checks need no API key.
 
 Do not enter OTPs, passwords, PINs, CVVs, payment details, or identity numbers.
 
-## Test the screenshot feature
+## Screenshot checks
 
-The app can read text from PNG, JPEG, and WEBP images. It does not upload the image to an OCR website. Text is extracted on the local computer with Tesseract.
+The app accepts PNG, JPEG, and WEBP images up to 5 MB. Tesseract reads the text on the machine running the API. With the local setup, that is your computer. With a hosted app, the image is sent to that host for processing.
 
 For quick tests, use the built-in screenshot selector. The files are stored in [tests/test_samples](tests/test_samples):
 
@@ -304,12 +321,13 @@ For quick tests, use the built-in screenshot selector. The files are stored in [
 - `parcel_free.jpg`
 - `fake job.jpg`
 
-You can also choose any PNG, JPEG, or WEBP image from your computer. The file must be 5 MB or smaller and contain readable text.
+You can also choose an image from your computer. The extracted text appears in the message box, where you can edit it. Selecting or replacing an image does not create a report; select **Analyze** when you are ready.
 
 ## API
 
-The API is available at `/analyze`, `/analyze-image`, and `/health`. For
-example, from PowerShell:
+The API provides `/analyze` for text, `/extract-image` to read screenshot text
+without checking it, `/analyze-image` to read and check a screenshot in one
+request, and `/health` to check that the server is running. For example, from PowerShell:
 
 ```powershell
 curl.exe -X POST http://127.0.0.1:8000/analyze `

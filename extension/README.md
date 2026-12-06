@@ -1,6 +1,6 @@
 # ScamShield Browser Extension
 
-This extension lets you check suspicious text and links with ScamShield from Chrome or Edge.
+Use the ScamShield extension in Chrome or Edge to check text and links without leaving the page.
 
 ## Install
 
@@ -13,14 +13,14 @@ The extension should appear as a ScamShield icon in the browser toolbar.
 
 ## How to use it
 
-Open the popup and enter a message, link, or call script. Select **Analyze on ScamShield** to send that text to the hosted API.
+Open the popup, enter text, and select **Analyze on ScamShield**. The extension sends the text to the hosted ScamShield API and shows the returned score and findings.
 
 You can also:
 
 - Select text on a page, right-click it, and choose **Check with ScamShield**.
 - Right-click a link and choose **Check with ScamShield**.
 
-The extension does not open links during a check.
+The extension checks links as text. It does not open them, and it does not read screenshots or files.
 
 ## Automatic link scanning
 
@@ -28,7 +28,7 @@ Automatic scanning is turned off by default.
 
 In the popup, enable **Automatic page-link scanning** if you want the content script to examine suspicious-looking links on pages you visit.
 
-When enabled:
+When enabled, the extension:
 
 - It checks candidate links on HTTP and HTTPS pages.
 - It stops after 12 candidate links on one page.
@@ -37,7 +37,7 @@ When enabled:
 
 ## Privacy
 
-Manual analysis and enabled automatic scanning send text or link URLs to:
+Manual checks send the text you enter. Automatic scanning sends candidate link URLs. Both go to:
 
 `https://ai-scam-shield-one.vercel.app/analyze`
 
