@@ -87,6 +87,7 @@
     .subtle { color: var(--muted); margin: 6px 0 0; }
     .sample-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
     .sample-button { min-height: 36px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 6px 12px; font-size: .85rem; }
+    .sample-button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
     .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     label { display: block; margin-bottom: 6px; font-weight: 700; }
     select, textarea, input[type="file"] {
@@ -308,23 +309,23 @@
     const samples = {
       kyc: {
         source: "sms",
-        text: "Dear customer, your SBI account will be blocked today. Update KYC immediately and share your OTP at https://sbi-kyc-update.example.com/verify"
+        placeholder: "Describe the bank or KYC message you received. Do not include passwords, OTPs, CVVs, or account details."
       },
       parcel: {
         source: "sms",
-        text: "India Post: Your parcel is held at customs. Pay a refundable redelivery fee within 2 hours at https://indiapost-delivery-fee.top/track"
+        placeholder: "Describe the parcel or delivery fee message you received. Do not include payment or identity details."
       },
       job: {
         source: "whatsapp",
-        text: "Congratulations! You won a work-from-home job earning Rs 50,000 daily. Pay a refundable registration fee by UPI collect request to secure your position."
+        placeholder: "Describe the job offer or work-from-home request you received. Do not include personal or payment details."
       },
       arrest: {
         source: "call",
-        text: "This is CBI. Your Aadhaar is linked to a crime and you are under digital arrest. Stay on video call, do not tell anyone, and transfer money to a safe account immediately."
+        placeholder: "Describe the call or threat script you received. Do not include names, addresses, OTPs, or financial details."
       },
       legitimate: {
         source: "email",
-        text: "Your Amazon.in order 123-4567890-1234567 is out for delivery today. Track it in the official app or at https://www.amazon.in/gp/css/order-history"
+        placeholder: "Describe the legitimate notice you want to review. Do not include passwords, OTPs, CVVs, or account details."
       }
     };
 
@@ -533,6 +534,8 @@
     });
     document.getElementById("clear-button").addEventListener("click", () => {
       form.reset();
+      message.placeholder = "Paste suspicious content here. Never include a real OTP, password, CVV, or full card number.";
+      document.querySelectorAll("[data-sample]").forEach(button => button.setAttribute("aria-pressed", "false"));
       document.getElementById("image-file").value = "";
       document.getElementById("counter").textContent = "0 / 15,000";
       errorMessage.textContent = "";
@@ -551,11 +554,16 @@
       }
     });
     document.querySelectorAll("[data-sample]").forEach(button => {
+      button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => {
         const sample = samples[button.dataset.sample];
-        message.value = sample.text;
+        document.querySelectorAll("[data-sample]").forEach(other => {
+          other.setAttribute("aria-pressed", other === button ? "true" : "false");
+        });
+        message.value = "";
+        message.placeholder = sample.placeholder;
         source.value = sample.source;
-        document.getElementById("counter").textContent = `${message.value.length} / 15,000`;
+        document.getElementById("counter").textContent = "0 / 15,000";
         message.focus();
       });
     });
